@@ -181,6 +181,13 @@ function createConcertPerspective(host) {
   const relay = screens.relay;
   const relayBands = [relay.bottom, relay.top].map((height) => relay.outline.map(([x, y]) => [x, y, height]));
   screenSurface('Rear relay screen', relayBands, curvedScreenMaterial);
+  const crownFinish = new T.MeshStandardMaterial({
+    color: '#8c7355', emissive: '#45351f', emissiveIntensity: .62,
+    metalness: .25, roughness: .55, side: T.DoubleSide,
+  });
+  for (const [index, bands] of concertModel.crown.entries()) {
+    screenSurface(`Suspended lighting ring ${index + 1}`, bands, crownFinish);
+  }
   addSurfaceBatches();
   const grid = new T.GridHelper(100*planScale, 25, '#36516a', '#1b344c');
   grid.position.set(0, -.55, target.z);

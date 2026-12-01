@@ -1,9 +1,9 @@
 import * as T from '../../vendor/three/three.module.js';
-import { createNavigation } from './navigation.js?v=arena-4302';
-import { broadcastLayer, createVenue } from './venue.js?v=arena-4302';
-import { createBand, createCrowd } from './people.js?v=arena-4302';
-import { createSound, performanceBpm } from './sound.js?v=arena-4302';
-import { createXRPanel } from './xr-panel.js?v=arena-4302';
+import { createNavigation } from './navigation.js?v=arena-crown';
+import { broadcastLayer, createVenue } from './venue.js?v=arena-crown';
+import { createBand, createCrowd } from './people.js?v=arena-crown';
+import { createSound, performanceBpm } from './sound.js?v=arena-crown';
+import { createXRPanel } from './xr-panel.js?v=arena-crown';
 
 const $ = (id) => document.getElementById(id);
 const canvas=$('world');
@@ -77,16 +77,22 @@ function setup(){
     const { clientWidth:w, clientHeight:h }=canvas;
     if(!w||!h) return;
     camera.aspect=w/h;
-    camera.fov=w>660?58:66;
+    camera.fov=w>660?59:68;
     camera.updateProjectionMatrix();
     renderer.setSize(w,h,false);
     if(!exploring) entrance();
   }
   function entrance(){
-    rig.position.set((window.innerWidth>660?-6.75:-2.1)*model.planScale,0,10*model.planScale);
-    rig.rotation.set(0,window.innerWidth>660?-.03:-.11,0);
-    camera.position.set(0,2.8,0);
-    camera.rotation.set(.035,0,0);
+    const wide = canvas.clientWidth > 660;
+    const overview = model.rows[13];
+    const x = wide ? -15.0 : -2.6;
+    const z = model.focus.y + Math.sqrt(overview.radius ** 2 - x ** 2);
+    rig.position.set(x, overview.height + 2.65, z);
+    camera.position.set(0, 0, 0);
+    const target = new T.Vector3(wide ? -4.5 : 0, wide ? 22 : 17, model.screens.high.y);
+    rig.rotation.set(0, Math.atan2(rig.position.x - target.x, rig.position.z - target.z), 0);
+    const distance = Math.hypot(rig.position.x - target.x, rig.position.z - target.z);
+    camera.rotation.set(Math.atan2(target.y - rig.position.y, distance), 0, 0);
   }
   function activeUi(){
     for(const button of $('stops').children) {

@@ -4,6 +4,14 @@ const concertModel = (() => {
   const planScale = 2.5;
   const enlarge = (points) => points.map(([x, y]) => [x * planScale, y * planScale]);
   const hall = { width: 112, front: -64, back: 77, height: 46 };
+  const crown = [[47, 44, 44.2, 1.2], [38, 32, 41.3, 1.55], [26, 20.5, 39.7, 1.38]]
+    .map(([radiusX, radiusZ, height, depth]) => [height - depth, height].map((level, layer) =>
+      Array.from({ length: 97 }, (_, index) => {
+        const angle = index * Math.PI / 48;
+        const inset = layer ? 0 : .65;
+        return [Math.cos(angle) * (radiusX - inset),
+          7 + Math.sin(angle) * (radiusZ - inset), level + 1.4 * Math.cos(angle * 2)];
+      })));
   const focus = { y: -5.72 * planScale, height: 2.7 };
   const audience = {
     first: 26.5, step: 1.18, count: 26, angle: 52 * Math.PI / 180, level: 13.2, eye: 1.2,
@@ -336,7 +344,7 @@ const concertModel = (() => {
     ...rows.slice(1).map((row, index) => (row.height - rows[index].height) / audience.aisleSteps));
 
   return {
-    planScale, hall, stage, focus, audience, lounge, colors, footprint, widthAt, rectangle, stageOutline, stageEdges, stageWalls,
+    planScale, hall, crown, stage, focus, audience, lounge, colors, footprint, widthAt, rectangle, stageOutline, stageEdges, stageWalls,
     standing, standingSlots, standingSection, rows, audienceFront, audienceGuard, audienceEntry, audienceApron, audienceAisles, loungeOutline,
     railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, service, rearQueue, screens,
     sightlines, coverage, rearViewAt, clearance, seatCount, capacity, maxAisleRise,

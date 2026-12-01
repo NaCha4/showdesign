@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three/three.module.js';
-import { broadcastLayer } from './venue.js?v=arena-4302';
-import { inside, edgeDistance } from './navigation.js?v=arena-4302';
-import { performanceBpm } from './sound.js?v=arena-4302';
+import { broadcastLayer } from './venue.js?v=arena-crown';
+import { inside, edgeDistance } from './navigation.js?v=arena-crown';
+import { performanceBpm } from './sound.js?v=arena-crown';
 
 const PALETTES = {
   skin: ['#e1ab91', '#b77855', '#965838', '#d39b6e', '#f0c3a2', '#693b2e', '#c78b74'],

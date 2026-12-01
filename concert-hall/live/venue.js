@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three/three.module.js';
-import { speakerLayout } from './sound.js?v=arena-4302';
+import { speakerLayout } from './sound.js?v=arena-crown';
 
 export const broadcastLayer = 3;
 
@@ -50,20 +50,20 @@ function woodTexture() {
 function acousticTexture() {
   const rng = random(81);
   const texture = paintedTexture(768, 512, (ctx, width, height) => {
-    ctx.fillStyle = '#171e24';
+    ctx.fillStyle = '#0c121c';
     ctx.fillRect(0, 0, width, height);
     for (let column = 0; column < 32; column++) {
       const x = column * 24;
       const grain = Math.floor(rng() * 17);
       const fade = ctx.createLinearGradient(x, 0, x + 20, 0);
-      fade.addColorStop(0, '#2c2927');
-      fade.addColorStop(.2, `rgb(${76 + grain},${62 + grain},${48 + grain})`);
-      fade.addColorStop(.82, '#504537');
-      fade.addColorStop(1, '#282323');
+      fade.addColorStop(0, '#131821');
+      fade.addColorStop(.2, `rgb(${38 + grain},${46 + grain},${56 + grain})`);
+      fade.addColorStop(.82, '#282f38');
+      fade.addColorStop(1, '#151a22');
       ctx.fillStyle = fade;
       ctx.fillRect(x, 0, 19, height);
       for (let detail = 0; detail < 5; detail++) {
-        ctx.fillStyle = '#f6d6a50c';
+        ctx.fillStyle = '#a4bed00c';
         ctx.fillRect(x + rng() * 18, 0, 1, height);
       }
     }
@@ -73,8 +73,16 @@ function acousticTexture() {
     }
   });
   texture.wrapS = T.RepeatWrapping;
-  texture.repeat.x = 12;
+  texture.repeat.x = 16;
   return texture;
+}
+
+function roundedChair() {
+  const shape = new T.Shape();
+  shape.moveTo(-.5, -.32);
+  for (const [x, y] of [[-.36,-.5],[.36,-.5],[.5,-.32],[.5,.27],[.36,.5],[-.36,.5],[-.5,.27]]) shape.lineTo(x,y);
+  shape.closePath();
+  return new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5);
 }
 
 export function curvedSurface(bands, material, flip = false) {
@@ -227,15 +235,21 @@ function performanceDisplay(idle, { width, height, rear = false, paletteShift = 
         float panel = panels > 1.0 ? zone : .5;
         vec2 crop = vec2((vUv.x - panel) / imageWidth, (vUv.y - contentHeight) / .86);
         float frame = max(abs(crop.x), abs(crop.y));
-        float wave = sin(time * .38 + vUv.x * 14.0 - vUv.y * 3.0);
-        float ribbon = exp(-16.0 * abs(vUv.y - .52 - wave * .19));
-        vec3 cool = vec3(.025, .11, .19);
-        vec3 warm = vec3(.33, .11, .041);
-        vec3 wash = mix(cool, warm, .48 + .45 * sin(vUv.x * 7.0 + time * .19 + paletteShift));
-        vec3 color = wash * (.35 + ribbon * (.46 + live * .88));
-        color += wash * (.12 + live * .13) * pow(.5 + .5 * sin(vUv.y * 39.0 + wave * 2.4), 7.0);
-        float border = (1.0 - smoothstep(.505, .52, frame)) * smoothstep(.488, .501, frame);
-        color += vec3(.52, .27, .13) * border;
+        float phase = time * .27 + paletteShift;
+        vec3 cool = vec3(.017, .23, .34);
+        vec3 warm = vec3(.65, .28, .066);
+        vec3 color = vec3(.006, .019, .042);
+        for (int i = 0; i < 5; i++) {
+          float band = float(i);
+          float crest = .52 + sin(vUv.x * 9.0 + phase + band * .29) * (.13 + band * .024)
+            + cos(vUv.x * 16.0 - phase * .6) * .052;
+          float separation = abs(vUv.y - crest - (band - 2.0) * .085);
+          vec3 tint = mix(cool, warm, .50 + .46 * cos(vUv.x * 6.0 + phase + band * .91));
+          color += tint * (exp(-45.0 * separation) * .17 + exp(-8.0 * separation) * .27) * (.64 + live * .36);
+        }
+        color *= .55 + .45 * sin(3.14159 * vUv.y);
+        float border = (1.0 - smoothstep(.500, .513, frame)) * smoothstep(.492, .501, frame);
+        color += vec3(.78, .38, .12) * border;
         vec3 image = texture2D(feed, clamp(crop + .5, 0.0, 1.0)).rgb;
         color = mix(color, image, 1.0 - smoothstep(.484, .50, frame));
         gl_FragColor = vec4(color, 1.0);
@@ -248,16 +262,16 @@ function performanceDisplay(idle, { width, height, rear = false, paletteShift = 
 export function createVenue(scene, model, navigation) {
   const { planScale, hall, stage, stageEdges, stageWalls, stageOutline, standing, footprint, audience, audienceGuard,
     audienceEntry, audienceApron, rows, lounge, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens } = model;
-  scene.background = new T.Color('#111722');
-  scene.fog = new T.FogExp2('#111824', .009 / planScale);
+  scene.background = new T.Color('#0c1725');
+  scene.fog = new T.FogExp2('#111e32', .0105 / planScale);
   const space = new T.Group();
   const stageSet = new T.Group();
-  const ambient = new T.HemisphereLight('#e8e4dc', '#536378', 1.95);
+  const ambient = new T.HemisphereLight('#c1d9ee', '#62515c', 2.0);
   ambient.layers.enable(broadcastLayer);
   scene.add(space, stageSet, ambient);
-  const wash = new T.DirectionalLight('#ffddbe', 2.7);
+  const wash = new T.DirectionalLight('#ffdfbc', 2.3);
   wash.position.set(-9*planScale, 17.2, 4*planScale);
-  const sideWash = new T.DirectionalLight('#a6d8ff', 1.7);
+  const sideWash = new T.DirectionalLight('#87cfff', 1.9);
   sideWash.position.set(8*planScale, 13.9, -12*planScale);
   wash.layers.enable(broadcastLayer);
   sideWash.layers.enable(broadcastLayer);
@@ -273,6 +287,15 @@ export function createVenue(scene, model, navigation) {
   const carpet = matte('#293b43');
   const brass = new T.MeshBasicMaterial({ color: '#ffcb87', toneMapped: false });
   const edgeBlue = new T.MeshBasicMaterial({ color: '#99e5ea', toneMapped: false });
+  const mutedGold = new T.MeshBasicMaterial({ color: '#b67c48', toneMapped: false });
+  const nightSteel = matte('#263849', .45, .38);
+  const darkBronze = matte('#564335', .39, .52);
+  const crownMaterial = new T.MeshStandardMaterial({ color: '#514339', metalness: .42, roughness: .42, side: T.DoubleSide });
+  const crownLights = [
+    new T.MeshBasicMaterial({ color: '#fece91', toneMapped: false, side: T.DoubleSide }),
+    new T.MeshBasicMaterial({ color: '#7ac6e7', toneMapped: false, side: T.DoubleSide }),
+  ];
+  const crownColor = crownLights.map(({ color }) => color.clone());
   const glass = new T.MeshPhysicalMaterial({ color: '#bbdfe6', opacity: .16, transparent: true, depthWrite: false, roughness: .34, side: T.DoubleSide });
   const shell = new T.MeshStandardMaterial({ map: acousticTexture(), roughness: .83, side: T.DoubleSide });
   const perimeter = [...footprint, footprint[0]];
@@ -281,6 +304,41 @@ export function createVenue(scene, model, navigation) {
   mergePlates(space, [{ poly: footprint.map(([x, z]) => [x * .995, z]), y: hall.height, depth: .17 }], black);
   mergePlates(space, Object.values(standing).map((poly) => ({ poly, y: .013, depth: .012 })), carpet);
   mergePlates(stageSet, [{ poly: stageOutline, y: stage.height, depth: stage.height }], oak);
+  const deckShape = new T.Shape(stageOutline.map(([x, z]) => new T.Vector2(x, -z)));
+  const deckLighting = new T.ShaderMaterial({
+    uniforms: { time: { value: 0 }, show: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    vertexShader: `
+      varying vec2 deck;
+      void main() {
+        deck = vec2(position.x, -position.y);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 deck;
+      uniform float time, show;
+      void main() {
+        float drift = sin(time * .44) * 4.0 * show;
+        vec2 middleSpot = (deck - vec2(drift, -19.5)) / vec2(9.0, 4.6);
+        vec2 leftSpot = (deck - vec2(-12.0 - drift, -19.0)) / vec2(6.0, 3.5);
+        vec2 rightSpot = (deck - vec2(12.0 - drift, -18.5)) / vec2(7.0, 4.4);
+        float center = exp(-dot(middleSpot, middleSpot));
+        float left = exp(-dot(leftSpot, leftSpot));
+        float right = exp(-dot(rightSpot, rightSpot));
+        vec3 light = vec3(.93, .49, .20) * center
+          + vec3(.14, .47, .88) * left + vec3(.33, .64, .81) * right;
+        gl_FragColor = vec4(light, .16 + show * .20);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const deckWash = new T.Mesh(new T.ShapeGeometry(deckShape), deckLighting);
+  deckWash.rotation.x = -Math.PI / 2;
+  deckWash.position.y = stage.height + .008;
+  stageSet.add(deckWash);
   mergePlates(space, [{ poly: loungeOutline, y: lounge.level, depth: lounge.slab }], oak);
   mergePlates(space, [{ poly: viewingStrip, y: lounge.level + .02, depth: .02 }], slate);
   mergePlates(space, rows.flatMap((row) => row.blocks.map((poly) => ({ poly, y: row.height, depth: row.slab }))), carpet);
@@ -311,25 +369,71 @@ export function createVenue(scene, model, navigation) {
       add({x, y: y + height / 2, z, w: .047, h: height, d: .047}, steel);
     }
   }
-  outline(perimeter, hall.height - .52, .095, .115, brass);
-  outline(perimeter, .22, .032, .095, brass);
-  outline(perimeter, hall.height - 2.7, .12, .23, black);
-  for (const z of [-13, -6, 1, 8, 15, 21].map((depth)=>depth*planScale)) {
-    const extent = model.widthAt(z) - .4;
-    add({ x: 0, y: hall.height - .37, z, w: extent * 2, h: .37, d: .39 }, black);
-    add({ x: 0, y: hall.height - .58, z, w: extent * 1.78, h: .025, d: .055 }, new T.MeshBasicMaterial({ color: '#9aadbd', toneMapped: false }));
+  const hallCenter = (hall.front + hall.back) / 2;
+  const insideWall = perimeter.map(([x, z]) => [x * .986, hallCenter + (z - hallCenter) * .986]);
+  for (const level of [.25, 7.6, 17.4, 31.9, 44.5]) {
+    outline(insideWall, level, level > 1 ? .48 : .23, .5, black);
+    outline(insideWall, level + .21, .066, .57, level > 8 ? mutedGold : edgeBlue);
   }
-  for (const [i, [x, z]] of footprint.entries()) {
-    if (i % 3) continue;
-    add({ x: x * .995, y: hall.height * .5, z, w: .21, h: hall.height, d: .27, yaw: Math.atan2(x, z - 2*planScale) }, black);
+  for (const [index, [x, z]] of insideWall.slice(0, -1).entries()) {
+    if (index % 2) continue;
+    const yaw = Math.atan2(x, z - hallCenter);
+    add({ x, y: 22.5, z, w: .78, h: 44, d: .70, yaw }, nightSteel);
+    add({ x: x * .995, y: 24.9, z: hallCenter + (z - hallCenter) * .995, w: .13, h: 31, d: .91, yaw }, darkBronze);
+    if (index % 4) continue;
+    for (const [y, height] of [[5.2, 3.2], [13.15, 9.4], [25.3, 13.4], [38, 10.8]]) {
+      add({ x: x * .993, y, z: hallCenter + (z - hallCenter) * .993, w: .082, h: height, d: 1.06, yaw },
+        y > 32 ? mutedGold : y > 19 ? brass : edgeBlue);
+    }
   }
+
+  // The three suspended profiles sit above the measured screen sightlines.
+  for (const [index, bands] of model.crown.entries()) {
+    space.add(curvedSurface(bands, crownMaterial));
+    const band = bands[0].map(([x, z, y]) => [x * .998, 7 + (z - 7) * .998, y]);
+    const light = curvedSurface([-.22, .025].map((offset) => band.map(([x, z, y]) => [x, z, y + offset])),
+      crownLights[index % crownLights.length]);
+    light.name = `Crown ring ${index + 1}`;
+    space.add(light);
+    for (const [point, [x, z, y]] of bands[1].entries()) {
+      if (point % 8 || point === bands[1].length - 1) continue;
+      const height = hall.height - y;
+      add({ x, y: y + height / 2, z, w: .10, h: height, d: .10 }, nightSteel);
+    }
+  }
+
+  const stageScreen = screens.high;
+  const stageFrame = matte('#6d513b', .44, .42);
+  for (const side of [-1, 1]) {
+    const frameX = stageScreen.outline.at(-1)[0] + 1.8;
+    for (let rib = 0; rib < 7; rib++) {
+      const x = side * (frameX + rib * .9);
+      const z = stageScreen.y - rib * 1.04;
+      const height = 41.3 - rib * .82;
+      add({ x, y: height * .5, z, w: .66, h: height, d: 1.2, yaw: side * -.24 }, stageFrame);
+      add({ x, y: height * .54, z: z + .62, w: .11, h: height * .79, d: .12 }, rib % 2 ? mutedGold : brass);
+    }
+  }
+  const upperOutline = stageScreen.outline;
+  outline(upperOutline, stageScreen.top + .3, .54, 1.22, stageFrame);
+  outline(upperOutline.map(([x, z]) => [x, z + .62]), stageScreen.top + .18, .11, .084, brass);
   for (const edge of Object.values(stageEdges)) {
-    outline(edge, stage.height - .09, .20, .16, black);
-    outline(edge, stage.height - .015, .034, .082, brass);
+    outline(edge, stage.height - .1, .23, .20, black);
+    outline(edge, stage.height - .033, .068, .20, brass);
+    outline(edge, stage.height * .40, .64, .16, nightSteel);
+    outline(edge, stage.height * .35, .032, .19, mutedGold);
   }
   for (const wall of stageWalls) outline(wall, stage.height * .54, stage.height * 1.08, .17, black);
   guard(audienceGuard, audience.entryLevel, audience.rail);
   guard(railPoints, lounge.level, lounge.rail);
+  outline(railPoints, lounge.level - .37, .55, .38, darkBronze);
+  outline(railPoints, lounge.level - .63, .12, .44, brass);
+  outline(audienceGuard, audience.entryLevel - .32, .38, .28, darkBronze);
+  for (const row of rows) {
+    for (const tread of row.treads.filter((_, index) => index % audience.aisleSteps === 0)) {
+      outline(tread.outline.slice(0, 9), tread.level + .015, .028, .035, mutedGold);
+    }
+  }
   outline([...partyRoute, partyRoute[0]], lounge.level + .025, .009, .034, brass);
   outline(partyCrossRoute, lounge.level + .026, .009, .027, brass);
 
@@ -365,10 +469,10 @@ export function createVenue(scene, model, navigation) {
     add({ x, y: (relay.top + .4) / 2, z: z + .30, w: .29, h: relay.top + .4, d: .34 }, steel);
   }
 
-  const seatCloth = matte('#ffffff', .9);
-  const seatColors = ['#77353b','#68313b','#884042','#682e34'].map((color) => new T.Color(color));
+  const seatCloth = matte('#ffffff', .95);
+  const seatColors = ['#793b48','#66333e','#8b4851','#703841'].map((color) => new T.Color(color));
   const seatTops = [], seatBacks = [], armrests = [], seatStems = [];
-  const curvedChair = new T.BoxGeometry(1, 1, 1);
+  const curvedChair = roundedChair();
   for (const [i, seat] of rows.flatMap((row) => row.seats).entries()) {
     const { x, y: z, height, angle: yaw } = seat;
     const color = seatColors[i % 4];
@@ -453,12 +557,17 @@ export function createVenue(scene, model, navigation) {
     stageAdd({x:x*planScale,y:stage.height+.23,z:-5.83*planScale,w:.76,h:.39,d:.54}, black);
     stageAdd({x:x*planScale,y:stage.height+.23,z:-5.83*planScale+.29,w:.53,h:.22,d:.054}, steel);
   }
+  const lightingTrim = 26.4;
   for (const z of [-5.92, -10.3].map((depth)=>depth*planScale)) {
-    stageAdd({ x:0,y:16.55,z,w:22.6*planScale,h:.16,d:.24 }, steel);
-    stageAdd({ x:0,y:16.17,z,w:22.6*planScale,h:.16,d:.16 }, steel);
+    stageAdd({ x: 0, y: lightingTrim + .20, z, w: 22.6 * planScale, h: .16, d: .24 }, nightSteel);
+    stageAdd({ x: 0, y: lightingTrim - .18, z, w: 22.6 * planScale, h: .16, d: .16 }, nightSteel);
     const trussLength=22.2*planScale;
     for (let x=-trussLength/2; x<=trussLength/2; x+=.96) {
-      stageAdd({x,y:16.36,z,w:.086,h:.49,d:.21}, steel);
+      stageAdd({ x, y: lightingTrim, z, w: .086, h: .49, d: .21 }, steel);
+    }
+    for (const x of [-trussLength / 2, trussLength / 2]) {
+      const suspension = hall.height - lightingTrim;
+      add({ x, y: lightingTrim + suspension / 2, z, w: .066, h: suspension, d: .066 }, nightSteel);
     }
   }
   for (const [material, entries] of scenic) boxBatch(stageSet, entries, material);
@@ -511,12 +620,13 @@ export function createVenue(scene, model, navigation) {
   const lightHousings = matte('#212630', .45, .4);
   const beams = [];
   const beamColors = ['#eab379','#60a9da','#f2a0c7','#70dadc','#fac988','#676af4'];
-  const beamGeometry = new T.ConeGeometry(2.7, 14.8, 18, 1, true);
-  beamGeometry.translate(0, -7.4, 0);
+  const beamLength = lightingTrim - stage.height;
+  const beamGeometry = new T.ConeGeometry(3.2, beamLength, 20, 1, true);
+  beamGeometry.translate(0, -beamLength / 2, 0);
   for (const [i, color] of beamColors.entries()) {
     const mount = new T.Group();
     const x = (i - 2.5) * 2.7 * planScale;
-    mount.position.set(x, 16.02, (i % 2 ? -10.1 : -6.13)*planScale);
+    mount.position.set(x, lightingTrim - .35, (i % 2 ? -10.1 : -6.13)*planScale);
     const housing = new T.Mesh(new T.CylinderGeometry(.215, .28, .41, 14), lightHousings);
     mount.add(housing);
     const lamp = new T.Mesh(new T.CircleGeometry(.20, 20), new T.MeshBasicMaterial({ color, toneMapped: false, side: T.DoubleSide }));
@@ -524,10 +634,31 @@ export function createVenue(scene, model, navigation) {
     lamp.position.y = -.219;
     mount.add(lamp);
     const beamMaterial = new T.ShaderMaterial({
-      uniforms: { tint: { value: new T.Color(color) }, strength: { value: .12 } },
-      vertexShader: 'varying float depthAlong; void main(){depthAlong=-position.y/14.8; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader: 'uniform vec3 tint; uniform float strength; varying float depthAlong; void main(){gl_FragColor=vec4(tint,strength*pow(max(0.0,1.0-depthAlong),1.9));}',
-      transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      uniforms: { tint: { value: new T.Color(color) }, strength: { value: .12 }, beamDepth: { value: beamLength } },
+      vertexShader: `
+        varying float depthAlong;
+        varying vec3 beamNormal, towardViewer;
+        uniform float beamDepth;
+        void main() {
+          vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+          depthAlong = -position.y / beamDepth;
+          beamNormal = normalMatrix * normal;
+          towardViewer = -viewPosition.xyz;
+          gl_Position = projectionMatrix * viewPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 tint;
+        uniform float strength;
+        varying float depthAlong;
+        varying vec3 beamNormal, towardViewer;
+        void main() {
+          float edge = abs(dot(normalize(beamNormal), normalize(towardViewer)));
+          float opacity = strength * smoothstep(.08, .72, edge) * pow(max(0.0, 1.0 - depthAlong), 1.24);
+          gl_FragColor = vec4(tint, opacity);
+        }
+      `,
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     });
     mount.add(new T.Mesh(beamGeometry, beamMaterial));
     mount.rotation.z = -.29 + i * .116;
@@ -543,6 +674,12 @@ export function createVenue(scene, model, navigation) {
     },
     animate(time, playing) {
       for (const display of displays) display.uniforms.time.value = playing ? time : 0;
+      deckLighting.uniforms.time.value = time;
+      deckLighting.uniforms.show.value = Number(playing);
+      for (const [index, material] of crownLights.entries()) {
+        const glow = playing ? .81 + .17 * Math.sin(time * .6 + index * 1.2) : .72;
+        material.color.copy(crownColor[index]).multiplyScalar(glow);
+      }
       for (const [i, {mount, beamMaterial}] of beams.entries()) {
         mount.rotation.z = -.29 + i * .116 + (playing ? Math.sin(time * .8 + i * 1.84) * .19 : 0);
         mount.rotation.x = .16 + (playing ? Math.sin(time * .69 - i * .61) * .23 : 0);
