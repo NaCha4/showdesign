@@ -102,10 +102,10 @@ async function houseMusic() {
 
 export function createSound(model, status) {
   const speakers=speakerLayout(model.stage.height);
-  let context, input, master, running, builtin, fileBuffer, version=0;
-  let enabled=false, audioRequested=false, muted=false;
+  let context, input, master, running, builtin, fileBuffer, fileName, version=0;
+  let enabled=false, muted=false;
 
-  async function unlock() {
+  function initialize() {
     if (!context) {
       const Audio = window.AudioContext ?? window.webkitAudioContext;
       if(!Audio) return false;
@@ -148,8 +148,29 @@ export function createSound(model, status) {
       wet.gain.value=.095;
       input.connect(reflection).connect(wet).connect(limiter);
     }
-    if(context.state==='suspended') await context.resume();
+    return true;
+  }
+
+  async function unlock() {
+    if (!initialize()) return false;
+    if(context.state!=='running'){
+      let timeout;
+      try {
+        await Promise.race([
+          context.resume(),
+          new Promise((resolve)=>{timeout=setTimeout(resolve,1200);}),
+        ]);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
     return context.state==='running';
+  }
+
+  function prepare(){
+    if(fileBuffer) return Promise.resolve(fileBuffer);
+    builtin ??= houseMusic().catch((error)=>{builtin=null;throw error;});
+    return builtin;
   }
 
   function stopSource(){
@@ -162,37 +183,49 @@ export function createSound(model, status) {
   async function update() {
     const token=++version;
     stopSource();
-    if (!enabled || !audioRequested) return;
+    if (!enabled) {
+      status(fileName ? '선택한 음원 · '+fileName : '', 'idle');
+      return;
+    }
+    status('공연 음원을 준비하는 중입니다.', 'loading');
     try {
-      if(!await unlock()) return;
-      if(!fileBuffer) builtin ??= houseMusic().catch((error) => { builtin=null; throw error; });
-      const buffer=fileBuffer ?? await builtin;
+      if(!initialize()){
+        status('이 브라우저에서 입체음향을 지원하지 않습니다.', 'error');
+        return;
+      }
+      if(!await unlock()){
+        if(token===version) status('소리 켜기를 눌러 재생을 허용해주세요.', 'blocked');
+        return;
+      }
+      const buffer=await prepare();
       if(token!==version) return;
       running=context.createBufferSource();
       running.buffer=buffer;
       running.loop=true;
       running.connect(input);
       running.start();
+      status(fileName ? '재생 중 · '+fileName : '기본 연주곡 재생 중', 'playing');
     } catch (error) {
-      if(token===version) status('입체음향을 여는 데 실패했습니다.');
+      if(token===version) status('음원을 재생할 수 없습니다. 소리 켜기를 눌러 다시 시도해주세요.', 'blocked');
       console.error(error);
     }
   }
 
   return {
     unlock,
-    hasFile:()=>!!fileBuffer,
+    prepare,
+    retry() { if(enabled) void update(); },
     async load(file) {
-      if (!(await unlock()) && !context) throw new Error('Web Audio unavailable');
+      if (!initialize()) throw new Error('Web Audio unavailable');
       const decoded=await context.decodeAudioData(await file.arrayBuffer());
       fileBuffer=decoded;
-      if(enabled&&audioRequested) void update();
-      return file.name;
+      fileName=file.name;
+      if(enabled) void update();
+      else status('선택한 음원 · '+fileName, 'idle');
     },
-    setPlaying(active, useSpatial) {
-      if(active===enabled&&useSpatial===audioRequested) return;
+    setPlaying(active) {
+      if(active===enabled) return;
       enabled=active;
-      audioRequested=useSpatial;
       void update();
     },
     mute(value) {

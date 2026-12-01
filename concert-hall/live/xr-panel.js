@@ -70,7 +70,7 @@ export function createXRPanel(scene, destinations, action) {
       ctx.textAlign='center';
       ctx.textBaseline='middle';
       const label = id==='show'&&state.playing?'공연 종료':id==='crowd'&&state.crowd?'관객 제거':
-        id==='mute'&&state.muted?'음소거 해제':item.label;
+        id==='mute'&&state.audioBlocked?'소리 켜기':id==='mute'&&state.muted?'음소거 해제':item.label;
       ctx.fillText(label,172,46,304);
       item.texture.needsUpdate=true;
     }

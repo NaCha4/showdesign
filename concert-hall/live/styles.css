@@ -40,7 +40,7 @@ h1 span { color:var(--warm); margin-left:.04em; }
 .stop-list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.42rem; min-height:2.8rem; }
 .stop { padding:.65rem .32rem; border:1px solid var(--edge); border-radius:.46rem; background:#19212bec; font-size:.88rem; font-weight:700; }
 .stop:hover,.stop[aria-current="true"] { color:#ffdfb9; border-color:#e9b681; background:#362b28f2; }
-.side,.music { position:absolute; pointer-events:auto; right:var(--page); top:6.05rem; width:min(16.7rem,calc(100vw - 2 * var(--page))); background:#171e27f5; border:1px solid #eac39259; border-radius:.66rem; padding:.7rem; z-index:3; box-shadow:0 14px 38px #0b101559; }
+.side { position:absolute; pointer-events:auto; right:var(--page); top:6.05rem; width:min(16.7rem,calc(100vw - 2 * var(--page))); background:#171e27f5; border:1px solid #eac39259; border-radius:.66rem; padding:.7rem; z-index:3; box-shadow:0 14px 38px #0b101559; }
 .side-title { display:flex; justify-content:space-between; align-items:center; padding:.2rem .12rem .55rem; gap:.45rem; }
 .side-title h2 { font-size:.94rem; }
 #show-status { color:var(--warm); font-size:.74rem; }
@@ -48,11 +48,7 @@ h1 span { color:var(--warm); margin-left:.04em; }
 .side-control { background:#232c37; border:1px solid #56617285; }
 .side-control:hover,.side-control[aria-pressed="true"] { border-color:var(--warm); }
 .file-status { margin-top:.5rem; overflow-wrap:anywhere; font-size:.75rem; color:var(--muted); }
-.music { width:min(30rem,calc(100vw - 2 * var(--page))); top:6.05rem; z-index:5; }
-.music header { display:flex; align-items:center; justify-content:space-between; margin-bottom:.46rem; }
-.music button,.close { padding:0; width:2rem; aspect-ratio:1; background:#262f3a; border:1px solid var(--edge); border-radius:.3rem; font-size:1.15rem; }
-.music iframe { display:block; width:100%; height:max(200px,24vw); max-height:290px; border:0; background:#080b11; }
-.music p { font-size:.80rem; margin-top:.4rem; color:var(--muted); }
+.close { padding:0; width:2rem; aspect-ratio:1; background:#262f3a; border:1px solid var(--edge); border-radius:.3rem; font-size:1.15rem; }
 .touch { position:absolute; pointer-events:auto; display:none; left:var(--page); bottom:7rem; grid-template-columns:repeat(3,2.45rem); gap:.25rem; }
 .touch button { touch-action:none; width:2.45rem; height:2.45rem; background:#1d2935e8; border:1px solid var(--edge); border-radius:.42rem; }
 .touch button:first-child { grid-column:2; }
@@ -70,8 +66,7 @@ dialog p { color:#e7dace; line-height:1.55; font-size:.9rem; margin-top:.3rem; }
   .shade { background:linear-gradient(0deg,#10151cfa 4%,#10151cd0 33%,transparent 79%,#10151c91); }
   h1 { font-size:clamp(2.75rem,10vw,4.25rem); }
   .summary { margin:.75rem 0 .9rem; }
-  .side,.music { top:4.8rem; }
-  .side { width:min(12rem,calc(100vw - 2 * var(--page))); }
+  .side { top:4.8rem; width:min(12rem,calc(100vw - 2 * var(--page))); }
   .destinations { bottom:.75rem; }
   .stop-list { gap:.24rem; }
   .stop { font-size:.71rem; padding:.48rem .16rem; line-height:1.35; }
@@ -88,7 +83,6 @@ dialog p { color:#e7dace; line-height:1.55; font-size:.9rem; margin-top:.3rem; }
   .top { min-height:3.3rem; }
   main { padding-top:4.5rem; padding-bottom:6rem; }
   .destinations { bottom:.5rem; }
-  .side,.music { top:3.7rem; }
-  .side { padding:.39rem; }
+  .side { top:3.7rem; padding:.39rem; }
   .side button { min-height:1.72rem; margin-top:.15rem; }
 }

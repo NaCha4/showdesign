@@ -8,11 +8,6 @@ import { createXRPanel } from './xr-panel.js';
 const $ = (id) => document.getElementById(id);
 const canvas=$('world');
 const pageStatus=$('status');
-const message=(text)=>{
-  pageStatus.textContent=text;
-  $('audio-status').textContent=text;
-  if(document.body.classList.contains('is-exploring')) $('audio-status').hidden=false;
-};
 const guide=$('guide');
 $('open-guide').addEventListener('click',()=>guide.showModal());
 
@@ -43,7 +38,7 @@ function setup(){
   const venue=createVenue(scene,model,nav);
   const band=createBand(scene,model.stage);
   const crowd=createCrowd(scene,model);
-  const sound=createSound(model,message);
+  const sound=createSound(model,audioStatus);
   const panel=createXRPanel(scene,nav.stops,action);
   const eyeHeight=1.64;
   const up=new T.Vector3(0,1,0);
@@ -72,6 +67,7 @@ function setup(){
   let playing=false;
   let audienceOn=false;
   let muted=false;
+  let audioBlocked=false;
   let xrSupported=false;
   let xrBusy=false;
   let xrSession=null;
@@ -111,7 +107,14 @@ function setup(){
     $('crowd-toggle').setAttribute('aria-pressed',String(audienceOn));
     $('audio-toggle').textContent=muted?'입체음향 음소거 해제':'입체음향 음소거';
     $('audio-toggle').setAttribute('aria-pressed',String(muted));
-    panel.update({playing,crowd:audienceOn,muted,where:selectedStop.id});
+    panel.update({playing,crowd:audienceOn,muted,audioBlocked,where:selectedStop.id});
+  }
+  function audioStatus(text, state){
+    $('audio-status').textContent=text;
+    $('audio-status').hidden=!text;
+    $('resume-audio').hidden=state!=='blocked';
+    audioBlocked=state==='blocked';
+    activeUi();
   }
   function desktopExplore(active){
     exploring=active;
@@ -122,6 +125,7 @@ function setup(){
     $('touch').hidden=!active;
     motion.set(0,0,0);
     keys.clear();
+    if(active) void sound.prepare().catch(()=>{});
   }
   function controls(visible){
     $('show-panel').hidden=!visible;
@@ -142,46 +146,13 @@ function setup(){
     activeUi();
   }
 
-  const getPlayer=()=>$('youtube-player');
-  function syncAudio(){
-    sound.setPlaying(playing,!!xrSession||$('music').hidden);
-  }
-  function openMusic(autoplay=false){
-    if(xrSession) return;
-    const player=getPlayer(), wrapper=$('music');
-    wrapper.hidden=false;
-    if(!player.firstElementChild){
-      const iframe=document.createElement('iframe');
-      iframe.title='Mrs. GREEN APPLE – ア・プリオリ【LIVE from “Harmony”】';
-      iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
-      iframe.allowFullscreen=true;
-      iframe.referrerPolicy='strict-origin-when-cross-origin';
-      player.append(iframe);
-      const rect=iframe.getBoundingClientRect();
-      const visible=Math.max(0,Math.min(rect.bottom,innerHeight)-Math.max(0,rect.top));
-      const auto=autoplay&&!document.hidden&&visible>rect.height*.5?'&autoplay=1':'';
-      iframe.src='https://www.youtube-nocookie.com/embed/atJbRXERvH8?playsinline=1'+auto;
-    }
-    syncAudio();
-  }
-  function closeMusic(){
-    $('music').hidden=true;
-    getPlayer().replaceChildren();
-    syncAudio();
-  }
   function setShow(value){
     playing=value;
     showStart=performance.now()/1000;
     previousFeed=-1;
-    if(playing){
-      void sound.unlock().catch(()=>{});
-      if(!xrSession&&!sound.hasFile()) openMusic(true);
-    } else {
-      closeMusic();
-      band.animate(0);
-    }
+    if(!playing) band.animate(0);
     venue.setFeed(playing,mainFeed.texture,relayFeed.texture);
-    syncAudio();
+    sound.setPlaying(playing);
     activeUi();
   }
 
@@ -195,6 +166,7 @@ function setup(){
       activeUi();
     }
     if(id==='mute'){
+      if(audioBlocked){ sound.retry(); return; }
       muted=!muted;
       sound.mute(muted);
       activeUi();
@@ -214,7 +186,6 @@ function setup(){
   }
   $('home').addEventListener('click',()=>{
     desktopExplore(false);
-    closeMusic();
     entrance();
     activeUi();
   });
@@ -224,25 +195,25 @@ function setup(){
   $('show-toggle').addEventListener('click',()=>action('show'));
   $('crowd-toggle').addEventListener('click',()=>action('crowd'));
   $('audio-toggle').addEventListener('click',()=>action('mute'));
-  $('video-toggle').addEventListener('click',()=>openMusic());
-  $('close-music').addEventListener('click',closeMusic);
-  $('load-audio').addEventListener('click',()=>$('audio-file').click());
+  $('resume-audio').addEventListener('click',()=>sound.retry());
+  $('load-audio').addEventListener('click',()=>{
+    void sound.unlock().catch(()=>{});
+    $('audio-file').click();
+  });
   $('audio-file').addEventListener('change',async ()=>{
     const file=$('audio-file').files[0];
     if(!file) return;
     try {
-      const title=await sound.load(file);
-      closeMusic();
-      message('입체음향 준비 완료 · '+title);
+      await sound.load(file);
     } catch(error){
-      message('이 파일은 브라우저에서 열 수 없습니다.');
+      audioStatus('이 파일은 브라우저에서 열 수 없습니다.', audioBlocked ? 'blocked' : 'error');
       console.error(error);
     } finally { $('audio-file').value=''; }
   });
   function canWalk(){ return exploring&&!guide.open&&!xrSession; }
   window.addEventListener('keydown',(event)=>{
     if(event.code==='KeyM'&&exploring&&!xrSession){
-      if($('music').hidden) controls($('show-panel').hidden);
+      controls($('show-panel').hidden);
       return;
     }
     const code=bindings[event.code]??event.code;
@@ -253,10 +224,7 @@ function setup(){
   window.addEventListener('keyup',(event)=>keys.delete(bindings[event.code]??event.code));
   window.addEventListener('blur',()=>keys.clear());
   $('open-guide').addEventListener('click',()=>keys.clear());
-  document.addEventListener('visibilitychange',()=>{
-    keys.clear();
-    if(document.hidden&&!xrSession&&!$('music').hidden) closeMusic();
-  });
+  document.addEventListener('visibilitychange',()=>keys.clear());
 
   canvas.addEventListener('pointerdown',(event)=>{
     if(!canWalk()||drag||event.button!==0) return;
@@ -295,20 +263,18 @@ function setup(){
     try {
       xrSession=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor']});
       desktopExplore(true);
-      closeMusic();
       awaitingMenu=true;
       justEntered=true;
       lastSnap=false;
       trackedHead.set(0,0,0);
       await renderer.xr.setSession(xrSession);
       renderer.xr.setFoveation(.5);
-      syncAudio();
     } catch(error) {
       if(xrSession) await xrSession.end().catch(()=>{});
       xrSession=null;
       xrBusy=false;
       $('enter-vr').disabled=false;
-      message('VR 연결을 시작하지 못했습니다.');
+      pageStatus.textContent='VR 연결을 시작하지 못했습니다.';
       console.error(error);
     }
   });
@@ -321,7 +287,6 @@ function setup(){
     camera.scale.set(1,1,1);
     place(selectedStop);
     resize();
-    syncAudio();
     void updateXRSupport();
   });
   navigator.xr?.addEventListener('devicechange',updateXRSupport);
