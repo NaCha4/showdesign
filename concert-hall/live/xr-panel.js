@@ -45,7 +45,7 @@ export function createXRPanel(scene, destinations, action) {
     const printed=graphic(344,91,()=>{});
     const material=new T.MeshBasicMaterial({map:printed.texture,toneMapped:false});
     const key=new T.Mesh(new T.PlaneGeometry(.654,.168),material);
-    key.position.set(index%2===0?-.349:.349,.298-Math.floor(index/2)*.199,.012);
+    key.position.set(index%2===0?-.349:.349,.31-Math.floor(index/2)*.177,.012);
     key.userData.action=item.id;
     node.add(key);
     hits.push(key);

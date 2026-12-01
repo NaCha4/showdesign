@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three/three.module.js';
-import { speakerLayout } from './sound.js?v=arena-881';
+import { speakerLayout } from './sound.js?v=arena-4302';
 
 export const broadcastLayer = 3;
 
@@ -200,9 +200,54 @@ function idleArtwork() {
 const screenBands = ({ outline, bottom, top }) =>
   [bottom, top].map((height) => outline.map(([x, z]) => [x, z, height]));
 
+function performanceDisplay(idle, { width, height, rear = false, paletteShift = 0, contentHeight = .5 }) {
+  const imageWidth = height * .86 * (16 / 9) / width;
+  return new T.ShaderMaterial({
+    uniforms: {
+      feed: { value: idle }, live: { value: 0 }, time: { value: 0 },
+      imageWidth: { value: imageWidth }, panels: { value: rear ? 3 : 1 }, paletteShift: { value: paletteShift },
+      contentHeight: { value: contentHeight },
+    },
+    side: rear ? T.BackSide : T.DoubleSide,
+    toneMapped: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D feed;
+      uniform float live, time, imageWidth, panels, paletteShift, contentHeight;
+
+      void main() {
+        float zone = vUv.x < .3175 ? .135 : (vUv.x > .6825 ? .865 : .5);
+        float panel = panels > 1.0 ? zone : .5;
+        vec2 crop = vec2((vUv.x - panel) / imageWidth, (vUv.y - contentHeight) / .86);
+        float frame = max(abs(crop.x), abs(crop.y));
+        float wave = sin(time * .38 + vUv.x * 14.0 - vUv.y * 3.0);
+        float ribbon = exp(-16.0 * abs(vUv.y - .52 - wave * .19));
+        vec3 cool = vec3(.025, .11, .19);
+        vec3 warm = vec3(.33, .11, .041);
+        vec3 wash = mix(cool, warm, .48 + .45 * sin(vUv.x * 7.0 + time * .19 + paletteShift));
+        vec3 color = wash * (.35 + ribbon * (.46 + live * .88));
+        color += wash * (.12 + live * .13) * pow(.5 + .5 * sin(vUv.y * 39.0 + wave * 2.4), 7.0);
+        float border = (1.0 - smoothstep(.505, .52, frame)) * smoothstep(.488, .501, frame);
+        color += vec3(.52, .27, .13) * border;
+        vec3 image = texture2D(feed, clamp(crop + .5, 0.0, 1.0)).rgb;
+        color = mix(color, image, 1.0 - smoothstep(.484, .50, frame));
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
 export function createVenue(scene, model, navigation) {
   const { planScale, hall, stage, stageEdges, stageWalls, stageOutline, standing, footprint, audience, audienceGuard,
-    audienceApron, rows, lounge, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens } = model;
+    audienceEntry, audienceApron, rows, lounge, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens } = model;
   scene.background = new T.Color('#111722');
   scene.fog = new T.FogExp2('#111824', .009 / planScale);
   const space = new T.Group();
@@ -241,6 +286,7 @@ export function createVenue(scene, model, navigation) {
   mergePlates(space, rows.flatMap((row) => row.blocks.map((poly) => ({ poly, y: row.height, depth: row.slab }))), carpet);
   mergePlates(space, [
     ...rows.flatMap((row) => row.treads.map((tread) => ({ poly: tread.outline, y: tread.level, depth: .43 }))),
+    ...audienceEntry.map(({ outline: poly, level: y }) => ({ poly, y, depth: audience.slab })),
     { poly: audienceApron, y: rows.at(-1).height, depth: audience.slab },
     ...navigation.landings.map(({ poly, height }) => ({ poly, y: height, depth: .22 })),
   ], slate);
@@ -282,7 +328,7 @@ export function createVenue(scene, model, navigation) {
     outline(edge, stage.height - .015, .034, .082, brass);
   }
   for (const wall of stageWalls) outline(wall, stage.height * .54, stage.height * 1.08, .17, black);
-  guard(audienceGuard, audience.level, audience.rail);
+  guard(audienceGuard, audience.entryLevel, audience.rail);
   guard(railPoints, lounge.level, lounge.rail);
   outline([...partyRoute, partyRoute[0]], lounge.level + .025, .009, .034, brass);
   outline(partyCrossRoute, lounge.level + .026, .009, .027, brass);
@@ -310,20 +356,19 @@ export function createVenue(scene, model, navigation) {
       space.add(bar);
     }
   }
-  for (const sidewalk of navigation.landings.filter(({ height }) => height === lounge.level)) {
-    const [a, b, c, d] = sidewalk.poly;
-    for (const side of [[a,d], [b,c]]) {
-      const x = side[0][0];
-      if (Math.abs(x) < 16.9*planScale && Math.min(side[0][1], side[1][1]) < 0 && Math.max(side[0][1], side[1][1]) > 0) {
-        guard([side[0], [x, 5.95*planScale]], lounge.level, 1.03);
-      }
-    }
+  const relay = screens.relay;
+  outline(relay.outline, relay.top + .10, .20, .22, black);
+  outline(relay.outline, relay.top + .21, .058, .19, edgeBlue);
+  outline(relay.outline, relay.bottom - .10, .22, .18, black);
+  for (const index of [0, 8, 56, 64]) {
+    const [x, z] = relay.outline[index];
+    add({ x, y: (relay.top + .4) / 2, z: z + .30, w: .29, h: relay.top + .4, d: .34 }, steel);
   }
 
   const seatCloth = matte('#ffffff', .9);
   const seatColors = ['#77353b','#68313b','#884042','#682e34'].map((color) => new T.Color(color));
   const seatTops = [], seatBacks = [], armrests = [], seatStems = [];
-  const curvedChair = new T.SphereGeometry(.5, 12, 8);
+  const curvedChair = new T.BoxGeometry(1, 1, 1);
   for (const [i, seat] of rows.flatMap((row) => row.seats).entries()) {
     const { x, y: z, height, angle: yaw } = seat;
     const color = seatColors[i % 4];
@@ -371,8 +416,8 @@ export function createVenue(scene, model, navigation) {
     add({x,y:lounge.level+1.28,z:barDepth+.23,w:.11,h:.28,d:.11}, i % 2 ? brass : steel);
   }
   for (const signSide of [-1, 1]) {
-    sign(space, '층간 계단', signSide * 15.45*planScale, 2.43, .03, 1.9, Math.PI, 'STAIRS  1F · 2F · 3F');
-    sign(space, '파티 라운지', signSide * 15.92*planScale, lounge.level + 2.04, 6.5*planScale, 2.2, Math.PI, '3F    LOUNGE');
+    sign(space, '층간 계단', signSide * 48, 2.43, 34.7, 2.6, 0, 'STAIRS  1F · 2F · 3F');
+    sign(space, '파티 라운지', signSide * 45.1, lounge.level + 2.04, 17, 2.6, Math.PI, '3F    LOUNGE');
   }
   sign(space, '라운지 바', 0, lounge.level + 2.5, barDepth+.24, 3.8, Math.PI, 'FOOD  ·  DRINKS');
   sign(space, '뒤 스탠딩', -13*planScale, 2.85, -13*planScale, 2.25, -.44, '1F    REAR STANDING');
@@ -404,17 +449,16 @@ export function createVenue(scene, model, navigation) {
     }
   }
   boxBatch(space,speakerDrivers,black,new T.CylinderGeometry(.5,.5,1,18).rotateX(Math.PI/2));
-  for (const side of [-1, 1]) stageAdd({ x: side * 11*planScale, y: 8.7, z: -7*planScale, w: .36, h: 14.4, d: .36 }, steel);
   for (const x of [-4.8, -2.2, .2, 2.55, 4.8]) {
     stageAdd({x:x*planScale,y:stage.height+.23,z:-5.83*planScale,w:.76,h:.39,d:.54}, black);
     stageAdd({x:x*planScale,y:stage.height+.23,z:-5.83*planScale+.29,w:.53,h:.22,d:.054}, steel);
   }
   for (const z of [-5.92, -10.3].map((depth)=>depth*planScale)) {
-    stageAdd({ x:0,y:12.55,z,w:22.6*planScale,h:.16,d:.24 }, steel);
-    stageAdd({ x:0,y:12.17,z,w:22.6*planScale,h:.16,d:.16 }, steel);
+    stageAdd({ x:0,y:16.55,z,w:22.6*planScale,h:.16,d:.24 }, steel);
+    stageAdd({ x:0,y:16.17,z,w:22.6*planScale,h:.16,d:.16 }, steel);
     const trussLength=22.2*planScale;
     for (let x=-trussLength/2; x<=trussLength/2; x+=.96) {
-      stageAdd({x,y:12.36,z,w:.086,h:.49,d:.21}, steel);
+      stageAdd({x,y:16.36,z,w:.086,h:.49,d:.21}, steel);
     }
   }
   for (const [material, entries] of scenic) boxBatch(stageSet, entries, material);
@@ -422,25 +466,57 @@ export function createVenue(scene, model, navigation) {
   for (const [material, entries] of trim) boxBatch(space, entries, material);
 
   const idle = idleArtwork();
-  const mainMaterial = new T.MeshBasicMaterial({ map: idle, color: '#fff6e8', toneMapped: false, side: T.DoubleSide });
-  const relayMaterial = mainMaterial.clone();
+  const domeWidth = screens.main.outline.at(-1)[0] * 2;
+  const mainMaterial = performanceDisplay(idle, {
+    width: domeWidth, height: screens.high.bottom - screens.main.bands[0][0][2],
+  });
+  const highMaterial = performanceDisplay(idle, {
+    width: domeWidth, height: screens.high.top - screens.high.bottom, paletteShift: 2.4,
+  });
+  const relayMaterial = performanceDisplay(idle, {
+    width: relay.outline.at(-1)[0] * 2, height: relay.top - relay.bottom, rear: true, paletteShift: .8,
+    contentHeight: relay.contentHeight,
+  });
+  const displays = [mainMaterial, highMaterial, relayMaterial];
   const mainScreen = curvedSurface(screens.main.bands, mainMaterial);
-  const highScreen = curvedSurface(screenBands(screens.high), mainMaterial);
-  const relayScreen = curvedSurface(screenBands(screens.relay), relayMaterial, true);
+  const highScreen = curvedSurface(screenBands(screens.high), highMaterial);
+  const relayScreen = curvedSurface(screenBands(relay), relayMaterial, true);
   mainScreen.name = 'Dome broadcast';
   highScreen.name = 'Third-floor broadcast';
   relayScreen.name = 'Panoramic rear broadcast';
   space.add(mainScreen, highScreen, relayScreen);
+  const stageBackdrop = paintedTexture(1024, 384, (ctx, width, height) => {
+    const background = ctx.createLinearGradient(0, 0, 0, height);
+    background.addColorStop(0, '#0a101d');
+    background.addColorStop(.56, '#132742');
+    background.addColorStop(1, '#532f2d');
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+    for (let band = 0; band < 12; band++) {
+      ctx.strokeStyle = band % 3 ? '#74c3e725' : '#ebae6866';
+      ctx.lineWidth = band % 3 ? 2 : 4;
+      ctx.beginPath();
+      ctx.moveTo(0, height * (.31 + band * .072));
+      ctx.bezierCurveTo(width * .29, height * (.76 + band * .012),
+        width * .67, height * (.4 + band * .015), width, height * (.2 + band * .052));
+      ctx.stroke();
+    }
+  });
+  const backdrop = new T.Mesh(new T.PlaneGeometry(125, 29),
+    new T.MeshBasicMaterial({ map: stageBackdrop, toneMapped: false, fog: false }));
+  backdrop.position.set(0, 12, stage.back - 3.5);
+  backdrop.layers.set(broadcastLayer);
+  scene.add(backdrop);
 
   const lightHousings = matte('#212630', .45, .4);
   const beams = [];
   const beamColors = ['#eab379','#60a9da','#f2a0c7','#70dadc','#fac988','#676af4'];
-  const beamGeometry = new T.ConeGeometry(2, 10.8, 18, 1, true);
-  beamGeometry.translate(0, -5.4, 0);
+  const beamGeometry = new T.ConeGeometry(2.7, 14.8, 18, 1, true);
+  beamGeometry.translate(0, -7.4, 0);
   for (const [i, color] of beamColors.entries()) {
     const mount = new T.Group();
     const x = (i - 2.5) * 2.7 * planScale;
-    mount.position.set(x, 12.02, (i % 2 ? -10.1 : -6.13)*planScale);
+    mount.position.set(x, 16.02, (i % 2 ? -10.1 : -6.13)*planScale);
     const housing = new T.Mesh(new T.CylinderGeometry(.215, .28, .41, 14), lightHousings);
     mount.add(housing);
     const lamp = new T.Mesh(new T.CircleGeometry(.20, 20), new T.MeshBasicMaterial({ color, toneMapped: false, side: T.DoubleSide }));
@@ -449,7 +525,7 @@ export function createVenue(scene, model, navigation) {
     mount.add(lamp);
     const beamMaterial = new T.ShaderMaterial({
       uniforms: { tint: { value: new T.Color(color) }, strength: { value: .12 } },
-      vertexShader: 'varying float depthAlong; void main(){depthAlong=-position.y/10.8; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      vertexShader: 'varying float depthAlong; void main(){depthAlong=-position.y/14.8; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader: 'uniform vec3 tint; uniform float strength; varying float depthAlong; void main(){gl_FragColor=vec4(tint,strength*pow(max(0.0,1.0-depthAlong),1.9));}',
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
     });
@@ -459,12 +535,14 @@ export function createVenue(scene, model, navigation) {
     beams.push({ mount, beamMaterial });
   }
   return {
-    setFeed(active, mainFeed, rearFeed) {
-      mainMaterial.map = active ? mainFeed : idle;
-      relayMaterial.map = active ? rearFeed : idle;
-      mainMaterial.needsUpdate = relayMaterial.needsUpdate = true;
+    setFeed(active, mainFeed) {
+      for (const display of displays) {
+        display.uniforms.feed.value = active ? mainFeed : idle;
+        display.uniforms.live.value = Number(active);
+      }
     },
     animate(time, playing) {
+      for (const display of displays) display.uniforms.time.value = playing ? time : 0;
       for (const [i, {mount, beamMaterial}] of beams.entries()) {
         mount.rotation.z = -.29 + i * .116 + (playing ? Math.sin(time * .8 + i * 1.84) * .19 : 0);
         mount.rotation.x = .16 + (playing ? Math.sin(time * .69 - i * .61) * .23 : 0);

@@ -1,9 +1,9 @@
 import * as T from '../../vendor/three/three.module.js';
-import { createNavigation } from './navigation.js?v=arena-881';
-import { broadcastLayer, createVenue } from './venue.js?v=arena-881';
-import { createBand, createCrowd } from './people.js?v=arena-881';
-import { createSound } from './sound.js?v=arena-881';
-import { createXRPanel } from './xr-panel.js?v=arena-881';
+import { createNavigation } from './navigation.js?v=arena-4302';
+import { broadcastLayer, createVenue } from './venue.js?v=arena-4302';
+import { createBand, createCrowd } from './people.js?v=arena-4302';
+import { createSound, performanceBpm } from './sound.js?v=arena-4302';
+import { createXRPanel } from './xr-panel.js?v=arena-4302';
 
 const $ = (id) => document.getElementById(id);
 const canvas=$('world');
@@ -30,7 +30,7 @@ function setup(){
   renderer.xr.setFramebufferScaleFactor(1);
 
   const scene=new T.Scene();
-  const camera=new T.PerspectiveCamera(60,1,.052,160);
+  const camera=new T.PerspectiveCamera(60,1,.075,230);
   camera.rotation.order='YXZ';
   const rig=new T.Group();
   rig.add(camera);
@@ -51,15 +51,8 @@ function setup(){
   const controllerRays=[];
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const mainFeed=new T.WebGLRenderTarget(1024,576,{depthBuffer:true});
-  const relayFeed=new T.WebGLRenderTarget(1536,256,{depthBuffer:true});
-  const cameras=Array.from({length:4},()=>({
-    standard:new T.PerspectiveCamera(39,1024/576,.1,100),
-    panorama:new T.PerspectiveCamera(14,1536/256,.1,106),
-  }));
-  for(const {standard,panorama} of cameras){
-    standard.layers.set(broadcastLayer);
-    panorama.layers.set(broadcastLayer);
-  }
+  const film=new T.PerspectiveCamera(39,1024/576,.1,100);
+  film.layers.set(broadcastLayer);
   let previousFeed=-1;
   let lastFrame=0;
   let showStart=0;
@@ -138,8 +131,8 @@ function setup(){
     const relative=offset.set(trackedHead.x,0,trackedHead.z).applyAxisAngle(up,stop.yaw);
     rig.position.set(stop.x-relative.x,stop.y,stop.z-relative.z);
     if(!xrSession){
-      camera.position.set(0,eyeHeight,0);
-      camera.rotation.set(0,0,0);
+      camera.position.set(0,stop.eye ?? eyeHeight,0);
+      camera.rotation.set(stop.pitch ?? 0,0,0);
     }
     motion.set(0,0,0);
     panel.close();
@@ -151,7 +144,8 @@ function setup(){
     showStart=performance.now()/1000;
     previousFeed=-1;
     if(!playing) band.animate(0);
-    venue.setFeed(playing,mainFeed.texture,relayFeed.texture);
+    if(playing) capture(0);
+    venue.setFeed(playing,mainFeed.texture);
     sound.setPlaying(playing);
     activeUi();
   }
@@ -349,47 +343,35 @@ function setup(){
   }
 
   function capture(time){
-    const shot=Math.floor(time/5.7)%4;
-    const t=(time%5.7)/5.7;
+    const phrase = 8 * 60 / performanceBpm;
+    const shot=Math.floor(time/phrase)%4;
+    const t=(time%phrase)/phrase;
     const move=reducedMotion.matches ? .5 : t;
     const shots=[
-      {pos:[-1.6+move*3.0,3.71,2.22-move*.65],at:[.1,2.50,-8.11],fov:43},
-      {pos:[-5.35+move*3.25,3.31,.08-move*.72],at:[-1.7,2.51,-7.78],fov:38},
-      {pos:[4.8-move*1.65,3.0,-2.34-move*.68],at:[3.65,2.45,-7.9],fov:36},
-      {pos:[.5-move*2.01,3.49,-3.88-move*.52],at:[-.45,2.40,-9.16],fov:33},
-    ];
-    const panoramas=[
-      {pos:[-1.6+move*3.2,3.57,4.73],at:[0,2.47,-7.85],fov:14},
-      {pos:[-4.2+move*2.45,3.19,3.16],at:[-1.02,2.42,-7.75],fov:16},
-      {pos:[4.1-move*1.75,3.36,3.15],at:[.80,2.44,-7.82],fov:16},
-      {pos:[.45-move*1.4,4.74,4.58-move*.86],at:[-.2,2.47,-8.8],fov:15},
+      {pos:[-1.6+move*3.0,4.35,1.5-move*.65],at:[.1,2.91,-8.11],fov:38},
+      {pos:[-3.7+move*1.05,3.26,-4.87-move*.58],at:[-1.7,2.91,-7.78],fov:21},
+      {pos:[5.3-move*1.05,3.36,-4.56-move*.68],at:[3.65,2.84,-7.9],fov:22},
+      {pos:[.1-move*.64,4.19,-5.7-move*.64],at:[-.45,2.93,-9.16],fov:21},
     ];
     const view=shots[shot];
-    const wide=panoramas[shot];
-    const {standard:film,panorama:relayFilm}=cameras[shot];
     film.position.set(view.pos[0]*model.planScale,view.pos[1],view.pos[2]*model.planScale);
     film.fov=view.fov;
     film.updateProjectionMatrix();
     film.lookAt(view.at[0]*model.planScale,view.at[1],view.at[2]*model.planScale);
-    relayFilm.position.set(wide.pos[0]*model.planScale,wide.pos[1],wide.pos[2]*model.planScale);
-    relayFilm.fov=wide.fov;
-    relayFilm.updateProjectionMatrix();
-    relayFilm.lookAt(wide.at[0]*model.planScale,wide.at[1],wide.at[2]*model.planScale);
     const target=renderer.getRenderTarget();
     const prior=renderer.xr.enabled;
     renderer.xr.enabled=false;
     try {
       renderer.setRenderTarget(mainFeed);
       renderer.render(scene,film);
-      renderer.setRenderTarget(relayFeed);
-      renderer.render(scene,relayFilm);
     } finally {
       renderer.setRenderTarget(target);
       renderer.xr.enabled=prior;
     }
   }
 
-  $('hall-size').textContent=`${model.hall.width} × ${model.hall.back-model.hall.front} m · 2층 ${model.capacity.seats}석`;
+  const count = new Intl.NumberFormat('ko-KR');
+  $('hall-size').textContent=`${model.hall.width} × ${model.hall.back-model.hall.front} m · 가상 ${count.format(model.capacity.total)}명 · 2층 ${count.format(model.capacity.seats)}석`;
   resize();
   window.addEventListener('resize',resize);
   activeUi();

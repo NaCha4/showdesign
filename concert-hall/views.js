@@ -1,7 +1,7 @@
 const concertViews = (() => {
   const {
     planScale, hall, stage, focus, audience, lounge, colors, footprint, rectangle, stageOutline, stageEdges, standing,
-    standingSection, rows, audienceFront, audienceGuard, audienceApron, audienceAisles, loungeOutline,
+    standingSection, rows, audienceFront, audienceGuard, audienceEntry, audienceApron, audienceAisles, loungeOutline,
     railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, service, rearQueue, screens, sightlines,
   } = concertModel;
   const paper = '#071727';
@@ -125,7 +125,9 @@ const concertViews = (() => {
     const midpoint = ([from,to]) => (from+to)/2;
     textAt('뒤쪽 스탠딩', [0, midpoint(standingSection.rear)], { color: colors.standing, size: 12 });
     textAt('앞쪽 스탠딩', [0, midpoint(standingSection.front)], { color: colors.standing, size: 13 });
-    const { viewer, target } = sightlines.rear;
+    const { viewer, target } = sightlines.rearSide;
+    line([sightlines.rear.viewer.x, sightlines.rear.viewer.y], [sightlines.rear.target.x, sightlines.rear.target.y],
+      colors.standing, 1.5, [4, 4]);
     for (const side of [-1, 1]) {
       const start = [Math.abs(viewer.x) * side, viewer.y];
       const end = [Math.abs(target.x) * side, target.y];
@@ -140,6 +142,7 @@ const concertViews = (() => {
   function planSeating(view, selected) {
     const { pen, point, scale, polygon, textAt, line, circle } = view;
     polygon(audienceApron, { fill: '#2943607d', color: '#5b84a8' });
+    for (const tread of audienceEntry) polygon(tread.outline, { fill: '#314d68aa', color: '#8ec9ff36' });
     for (const aisle of audienceAisles) polygon(aisle, { fill: '#0b1c2d', color: '#8ec9ff6b' });
     for (const row of rows) {
       for (const block of row.blocks) polygon(block, tint('audience', selected, '25'));
@@ -159,7 +162,7 @@ const concertViews = (() => {
       color: selected === 'screens' ? colors.screens : colors.screens + 'aa',
       weight: selected === 'screens' ? 3 : 1.5, dash: [5, 4], close: false,
     });
-    textAt('앞단 아래 중계 스크린', [0, screens.relay.y], { color: colors.screens, size: 11, offset: -12 });
+    textAt('무대 뒤용 곡면 중계', [0, screens.relay.y], { color: colors.screens, size: 11, offset: -12 });
     textAt('1층으로 열린 공간', [0, 2.7 * planScale], { color: '#b6d3e9', size: 12 });
     textAt('뒤쪽 가로 통로', [0, focus.y + rows.at(-1).outer + audience.apron * .68], { color: colors.audience, size: 11, offset: 12 });
     for (const angle of [-.57, .57]) {
@@ -243,8 +246,8 @@ const concertViews = (() => {
     for (const [from, to] of Object.values(standingSection)) {
       polygon(rectangle(from, -.14, to - from, .14), tint('standing', selected, '55'));
     }
-    textAt('뒤 스탠딩', [-15.2 * planScale, .53], { offset: 6, color: colors.standing, size: 11 });
-    textAt('앞 스탠딩', [1.6 * planScale, .53], { offset: 6, color: colors.standing, size: 11 });
+    textAt('뒤 스탠딩', [-15.2 * planScale, 0], { offset: -9, color: colors.standing, size: 11 });
+    textAt('앞 스탠딩', [1.6 * planScale, 0], { offset: -9, color: colors.standing, size: 11 });
     textAt('무대', [(stage.back + stage.front) / 2, -stage.height / 2], { color: colors.stage, size: 11 });
     const performer = -8.35 * planScale;
     line([performer, -stage.height], [performer, -stage.height - 1.45], colors.stage, 1.4);
@@ -258,8 +261,9 @@ const concertViews = (() => {
     }
     const last = rows.at(-1);
     polygon(rectangle(focus.y + last.outer, -last.height, audience.apron, audience.slab), tint('audience', selected));
-    line([seatRail, -audience.level], [seatRail, -(audience.level + audience.rail)], colors.audience, 1.6);
-    textAt('2층 경사 객석', [22.8 * planScale, -last.height + .25], { color: colors.audience, size: 12 });
+    polygon(rectangle(seatRail, -audience.entryLevel, audience.entryDepth, audience.slab), tint('audience', selected));
+    line([seatRail, -audience.entryLevel], [seatRail, -(audience.entryLevel + audience.rail)], colors.audience, 1.6);
+    textAt('2층 경사 객석', [(rows[0].y + last.y) / 2, -last.height + .25], { color: colors.audience, size: 12 });
 
     const loungeEnd = Math.max(...loungeOutline.map(([, y]) => y));
     polygon(rectangle(railY, -lounge.level, loungeEnd - railY, lounge.slab), tint('lounge', selected, '5c'));
@@ -288,7 +292,7 @@ const concertViews = (() => {
     textAt(relay.label, [relay.y + .65, -relay.top], { color: colors.screens, align: 'left', size: 11, offset: 14 });
 
     if (showLines) {
-      for (const [key, shot] of Object.entries(sightlines)) {
+      for (const [key, shot] of Object.entries(sightlines).filter(([zone]) => zone !== 'rearSide')) {
         const color = { front: colors.standing, rear: colors.standing, seats: colors.audience, lounge: colors.lounge }[key];
         line([shot.viewer.y, -shot.viewer.height], [shot.target.y, -shot.target.height], color + 'cf', 1.35, [6, 4]);
         circle([shot.viewer.y, -shot.viewer.height], .15, { fill: color });

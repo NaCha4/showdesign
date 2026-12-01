@@ -1,18 +1,19 @@
-export function speakerLayout({ stage, planScale, lounge }) {
+export function speakerLayout({ stage, planScale, audience, rows, lounge }) {
   return [-1, 1].flatMap((side) => [
-    { role:'main', x:side*10.2, y:8.35, z:-6.72, aim:[-side*.28,-.26,1], delay:0, gain:.69, cutoff:14000 },
+    { role:'main', x:side*10.2, y:11.8, z:-6.72, aim:[-side*.28,-.26,1], delay:0, gain:.69, cutoff:14000 },
     { role:'front-fill', x:side*4.3, y:stage.height+.27, z:-5.72, aim:[-side*.15,.06,1], delay:.009, gain:.18, cutoff:9200 },
-    { role:'rear', x:side*10.55, y:6.4, z:-8.1, aim:[-side*.24,-.29,-1], delay:.018, gain:.49, cutoff:8700 },
+    { role:'rear', x:side*10.55, y:8.9, z:-8.1, aim:[-side*.24,-.29,-1], delay:.018, gain:.49, cutoff:8700 },
     { role:'rear-fill', x:side*8.15, y:4.46, z:-12.75, aim:[-side*.24,-.43,-1], delay:.032, gain:.24, cutoff:7600 },
-    { role:'delay', x:side*11.5, y:4.14, z:8.16, aim:[-side*.28,-.55,1], delay:.041, gain:.27, cutoff:8100 },
-    { role:'balcony', x:side*10.25, y:11.28, z:8.03, aim:[-side*.39,-.47,1], delay:.044, gain:.30, cutoff:10500 },
+    { role:'delay', x:side*11.5, y:8.4, z:4.65, aim:[-side*.28,-.55,1], delay:.041, gain:.27, cutoff:8100 },
+    { role:'balcony', x:side*10.25, y:audience.level+5.9, z:2.1, aim:[-side*.22,.18,1], delay:.037, gain:.32, cutoff:10500 },
+    { role:'balcony', x:side*12.6, y:rows.at(-1).height-1.7, z:7, aim:[-side*.18,.09,1], delay:.064, gain:.22, cutoff:9200 },
     { role:'lounge', x:side*10.25, y:lounge.level+2.34, z:15.54, aim:[-side*.38,-.89,.46], delay:.056, gain:.23, cutoff:8400 },
     { role:'sub', x:side*8.65, y:stage.height+.36, z:-6.18, aim:[0,0,1], delay:0, gain:.26, cutoff:145 },
   ]).map((speaker) => ({...speaker,x:speaker.x*planScale,z:speaker.z*planScale,delay:speaker.delay*planScale}));
 }
 
-const bpm = 112;
-const beat = 60 / bpm;
+export const performanceBpm = 112;
+const beat = 60 / performanceBpm;
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
 function noiseBuffer(context, seconds, seed, decay = 0) {

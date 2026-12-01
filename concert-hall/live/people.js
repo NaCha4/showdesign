@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three/three.module.js';
-import { broadcastLayer } from './venue.js?v=arena-881';
-import { inside, edgeDistance } from './navigation.js?v=arena-881';
+import { broadcastLayer } from './venue.js?v=arena-4302';
+import { inside, edgeDistance } from './navigation.js?v=arena-4302';
+import { performanceBpm } from './sound.js?v=arena-4302';
 
 const PALETTES = {
   skin: ['#e1ab91', '#b77855', '#965838', '#d39b6e', '#f0c3a2', '#693b2e', '#c78b74'],
@@ -279,7 +280,7 @@ export function createBand(scene, { stage, planScale }) {
   return {
     group,
     animate(time) {
-      const beat = time * Math.PI * 2 * (112 / 60);
+      const beat = time * Math.PI * 2 * (performanceBpm / 60);
       for (const [i, artist] of artists.entries()) {
         const { body, role, shoulders, head, gear, sticks } = artist;
         body.rotation.z = Math.sin(beat*.25+i)*.055;
@@ -341,15 +342,15 @@ export function createCrowd(scene, model) {
   }
   for(const [name, slots] of Object.entries(model.standingSlots)){
     for(const [x,z] of slots){
-      if(random()>.92) continue;
+      if(random()>.68) continue;
       const px=x+(random()-.5)*.44, pz=z+(random()-.5)*.44;
-      const targetZ=name==='rear'?model.screens.relay.y:model.stage.front;
-      const face=Math.atan2(-px*.55,targetZ-pz);
+      const target=name==='rear'?model.rearViewAt(px,pz).target:{ x:0, y:model.stage.front };
+      const face=Math.atan2(target.x-px,target.y-pz);
       person(px,0,pz,face+(random()-.5)*.26,false);
     }
   }
   for(const row of model.rows) for(const seat of row.seats) {
-    if(random()>.83) continue;
+    if(random()>.72) continue;
     person(seat.x,seat.height,seat.y,seat.angle+Math.PI,true);
   }
   for(const [i,table] of model.tables.entries()){
@@ -382,7 +383,7 @@ export function createCrowd(scene, model) {
     return {parts,instances,count:0};
   }
   const detailed=population(crowdParts.map((_,i)=>i),new T.SphereGeometry(1,16,12));
-  const distant=population([0,2,4,5,9,10,13,14,15,16],new T.SphereGeometry(1,8,5));
+  const distant=population([0,2,4,5,13,14],new T.SphereGeometry(1,6,4));
   const transform = new T.Object3D();
   const rootRotation = new T.Quaternion();
   const up = new T.Vector3(0,1,0);

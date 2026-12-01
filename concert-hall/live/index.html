@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#10151c">
-    <meta name="description" content="돔 스크린과 3층 파티 라운지를 갖춘 실시간 3D 콘서트홀. Meta Quest WebXR 지원.">
+    <meta name="description" content="무대 뒤 97m 곡면 중계, 돔 스크린, 3층 라운지를 갖춘 4,300명 규모의 가상 공연장. Meta Quest WebXR 지원.">
     <title>CURVE · 콘서트홀</title>
-    <link rel="stylesheet" href="./styles.css?v=arena-881">
-    <script src="../model.js?v=arena-881" defer></script>
-    <script type="module" src="./main.js?v=arena-881"></script>
+    <link rel="stylesheet" href="./styles.css?v=arena-4302">
+    <script src="../model.js?v=arena-4302" defer></script>
+    <script type="module" src="./main.js?v=arena-4302"></script>
   </head>
   <body>
     <canvas id="world" aria-label="CURVE 콘서트홀 실시간 3D"></canvas>
@@ -16,7 +16,7 @@
     <header class="top">
       <button type="button" id="home" class="mark" aria-label="CURVE 처음 화면"><span class="logo" aria-hidden="true"></span><span>CURVE<small>CONCERT HALL</small></span></button>
       <nav aria-label="사이트 메뉴">
-        <a class="pill" href="../?v=arena-881">설계도</a>
+        <a class="pill" href="../?v=arena-4302">설계도</a>
         <button type="button" class="pill" id="toggle-controls" aria-controls="show-panel" aria-expanded="false" hidden>공연 메뉴</button>
         <button type="button" class="pill" id="open-guide">조작 안내</button>
       </nav>
@@ -26,7 +26,7 @@
       <section class="hero" id="hero" aria-labelledby="title">
         <p class="eyebrow">CURVE CONCERT HALL</p>
         <h1 id="title">공연장으로<br>들어오세요<span>.</span></h1>
-        <p class="summary">무대를 감싸는 돔 스크린과 계단식 객석, 3층 라운지를 직접 둘러보세요.</p>
+        <p class="summary">무대 뒤에서 97m 곡면 중계를, 2층 객석에서 밴드와 64m 돔 스크린을 마주하세요.</p>
         <p id="hall-size" class="extent"></p>
         <div class="actions">
           <button class="primary" type="button" id="enter-vr" disabled>VR 입장</button>
@@ -62,11 +62,11 @@
       <h2 id="guide-title">공연장 조작 안내</h2>
       <h3>Meta Quest</h3>
       <p>VR 메뉴가 열리면 컨트롤러로 항목을 가리키고 트리거로 선택하세요. 그립 버튼을 눌렀다 놓으면 메뉴를 다시 열거나 닫습니다.</p>
-      <p>왼쪽 스틱으로 걷고 오른쪽 스틱 좌우로 30°씩 회전합니다. 1층과 3층, 양쪽 계단에서 자유롭게 이동할 수 있습니다.</p>
+      <p>왼쪽 스틱으로 걷고 오른쪽 스틱 좌우로 30°씩 회전합니다. 양쪽 계단은 1층에서 2층과 3층으로 이어집니다.</p>
       <h3>일반 브라우저</h3>
       <p>드래그로 둘러보고 WASD나 방향키로 걸으세요. 터치 화면에서는 방향 버튼을 사용합니다. M 키로 공연 메뉴를 열거나 닫을 수 있습니다.</p>
       <h3>공연 음원</h3>
-      <p>공연을 시작하면 기본 연주곡이 공연장 스피커에서 재생됩니다.</p>
+      <p>공연을 시작하면 무대 카메라가 풀샷과 연주자 클로즈업을 번갈아 보여줍니다. 무대 뒤 중앙과 양옆에서 같은 중계를 볼 수 있고, 소리는 구역별 스피커에서 재생됩니다.</p>
     </dialog>
     <noscript><p class="status">콘서트홀을 열려면 JavaScript를 켜주세요.</p></noscript>
   </body>

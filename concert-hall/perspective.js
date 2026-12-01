@@ -1,7 +1,7 @@
 function createConcertPerspective(host) {
   const {
     planScale, hall, stage, audience, lounge, colors, footprint, rectangle, stageOutline, stageWalls, standing, rows, audienceGuard,
-    audienceApron, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens,
+    audienceEntry, audienceApron, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens,
   } = concertModel;
   const T = ConcertThree;
   const renderer = new T.WebGLRenderer({ antialias: true });
@@ -11,8 +11,8 @@ function createConcertPerspective(host) {
   host.appendChild(renderer.domElement);
 
   const room = new T.Scene();
-  const camera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 210);
-  const target = new T.Vector3(0, 5.8, (hall.front + hall.back) / 2);
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 360);
+  const target = new T.Vector3(0, 12, (hall.front + hall.back) / 2);
   const structural = new T.MeshStandardMaterial({ color: '#324a60', roughness: .78 });
   const aisle = new T.MeshStandardMaterial({ color: '#517595', roughness: .8 });
   const rail = new T.MeshStandardMaterial({ color: '#9bb9ca', roughness: .58 });
@@ -138,8 +138,9 @@ function createConcertPerspective(host) {
     for (const block of row.blocks) slab(block, row.height, row.slab, materials.audience[0]);
     for (const tread of row.treads) slab(tread.outline, tread.level, .39, aisle);
   }
+  for (const tread of audienceEntry) slab(tread.outline, tread.level, audience.slab, aisle);
   slab(audienceApron, rows.at(-1).height, audience.slab, aisle, true);
-  guard(audienceGuard, audience.level, audience.rail);
+  guard(audienceGuard, audience.entryLevel, audience.rail);
 
   const seats = rows.flatMap((row) => row.seats);
   const cushions = new T.InstancedMesh(new T.BoxGeometry(.45, .15, .39), materials.audience[1], seats.length);

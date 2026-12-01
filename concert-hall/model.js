@@ -1,16 +1,16 @@
 const concertModel = (() => {
   // x is the hall width, y runs from the rear standing area toward the terraces.
   // Heights and distances are expressed in meters.
-  const planScale = 1.4;
+  const planScale = 2.5;
   const enlarge = (points) => points.map(([x, y]) => [x * planScale, y * planScale]);
-  const hall = { width: 54.6, front: -32.2, back: 37.8, height: 24 };
-  const focus = { y: -5.72 * planScale, height: 2.04 };
+  const hall = { width: 112, front: -64, back: 77, height: 46 };
+  const focus = { y: -5.72 * planScale, height: 2.7 };
   const audience = {
-    first: 15.1 * planScale, step: 1.14, count: 12, angle: 41 * Math.PI / 180, level: 5.65, eye: 1.2,
-    clearance: .125, rail: 1.02, railSetback: .14, slab: .42, aisleSteps: 4, apron: 1.8,
+    first: 26.5, step: 1.18, count: 26, angle: 52 * Math.PI / 180, level: 13.2, eye: 1.2,
+    clearance: .12, rail: 1.04, railSetback: .14, slab: .58, aisleSteps: 5, apron: 3.2, entryDepth: 3.35, entryLevel: 11.55,
   };
   const lounge = {
-    level: 13.65, slab: .36, rail: 1.08, viewingDepth: 2.65, partyAisle: 2.8, crossAisle: 2,
+    level: 34, slab: .55, rail: 1.08, viewingDepth: 3.7, partyAisle: 3.2, crossAisle: 2.6,
     tableHeight: 1.05, tableClearance: .45,
   };
   const standingEye = 1.6;
@@ -64,7 +64,7 @@ const concertModel = (() => {
     front: stageCurve(-4.82, [-6.7, -5.13], [5.7, -6.12], -2.68),
   };
   const stage = {
-    height: 1.24, bandHalfWidth: 6.4 * planScale,
+    height: 1.65, bandHalfWidth: 6.4 * planScale,
     back: interpolate(stageEdges.rear, 0, 0),
     front: interpolate(stageEdges.front, 0, 0),
   };
@@ -80,7 +80,7 @@ const concertModel = (() => {
     ...stageWalls[0].slice(1, -1).reverse(),
   ];
   const standingBuffer = { rear: 1.35, front: 1.48 };
-  const standingWidth = { rear: 9.4 * planScale, front: 13.25 * planScale };
+  const standingWidth = { rear: 10.6 * planScale, front: 15.3 * planScale };
   function standingEdge(edge, width, offset) {
     return Array.from({ length: 25 }, (_, index) => {
       const x = width * (index / 12 - 1);
@@ -93,17 +93,17 @@ const concertModel = (() => {
   };
   const standing = {
     rear: [[-standingWidth.rear, standingSection.rear[0]], [standingWidth.rear, standingSection.rear[0]],
-      ...standingEdge(stageEdges.rear, 11 * planScale, -standingBuffer.rear).reverse()],
+      ...standingEdge(stageEdges.rear, standingWidth.rear, -standingBuffer.rear).reverse()],
     front: [...standingEdge(stageEdges.front, standingWidth.front, standingBuffer.front),
       [standingWidth.front, standingSection.front[1]], [-standingWidth.front, standingSection.front[1]]],
   };
   function standingGrid(width, start, end) {
-    const spacing = 1.45;
+    const spacing = 1.18;
     const points = [];
     const columns = Math.floor((width - .72) / spacing);
     for(let column=-columns;column<=columns;column++){
       const x=column*spacing;
-      if(Math.abs(x)<1.65) continue;
+      if(Math.abs(x)<2 || Math.abs(Math.abs(x) - width * .56)<1.5) continue;
       for(let y=start(x)+(Math.abs(column)%2)*.42; y<=end(x); y+=spacing) points.push([x,y]);
     }
     return points;
@@ -119,16 +119,11 @@ const concertModel = (() => {
   const arcBand = (inner, outer) => [...arc(inner), ...arc(outer).reverse()];
   const firstEdge = audience.first - audience.step / 2;
   const lastEdge = audience.first + (audience.count - .5) * audience.step;
-  const crossAisles = [
-    { angle: -25 * Math.PI / 180, width: 1.55 },
-    { angle: -12.5 * Math.PI / 180, width: 1.42 },
-    { angle: 0, width: 1.90 },
-    { angle: 12.5 * Math.PI / 180, width: 1.42 },
-    { angle: 25 * Math.PI / 180, width: 1.55 },
-  ];
+  const crossAisles = [-39, -26, -13, 0, 13, 26, 39].map((angle) =>
+    ({ angle: angle * Math.PI / 180, width: angle ? 1.75 : 2.25 }));
   const sideWalks = [angleAtSide(-1), angleAtSide(1)];
   function angleAtSide(side) {
-    return { angle: side * audience.angle, width: 1.90 };
+    return { angle: side * audience.angle, width: 2.40 };
   }
   function aisleOutline({ angle, width }) {
     const offset = (radius) => Math.atan2(width / 2, radius);
@@ -185,7 +180,24 @@ const concertModel = (() => {
     rows.push({ seats, y, eye, height, radius, inner, outer, blocks, treads, slab });
   }
   const audienceFront = arc(firstEdge);
-  const audienceGuard = arc(firstEdge + audience.railSetback);
+  const entryEdge = firstEdge - audience.entryDepth;
+  const entryTreadStart = entryEdge + .55;
+  const entryStepCount = 9;
+  const audienceEntry = [
+    { outline: arcBand(entryEdge, entryTreadStart), level: audience.entryLevel },
+    ...seatingBounds.slice(1).map((right, index) => ({
+      outline: intervalBand(entryTreadStart, firstEdge, (r) => [aisleEdges(r, seatingBounds[index])[1], aisleEdges(r, right)[0]]),
+      level: audience.entryLevel,
+    })),
+    ...seatingBounds.flatMap((aisle) => Array.from({ length: entryStepCount }, (_, step) => {
+      const stepDepth = (firstEdge - entryTreadStart) / entryStepCount;
+      return {
+        outline: intervalBand(entryTreadStart + step * stepDepth, entryTreadStart + (step + 1) * stepDepth, (r) => aisleEdges(r, aisle)),
+        level: audience.entryLevel + (audience.level - audience.entryLevel) * (step + 1) / entryStepCount,
+      };
+    })),
+  ];
+  const audienceGuard = arc(entryEdge + audience.railSetback);
   const audienceApron = arcBand(lastEdge, lastEdge + audience.apron);
 
   lounge.railY = (x) => (9.5 - .0125 * (x / planScale) ** 2) * planScale;
@@ -208,16 +220,16 @@ const concertModel = (() => {
   const halfCrossRoute = enlarge([[0, 17.46], [3.7, 17.42], [7.35, 17.12], [10.4, 16.68], [12.7, 16.36], [14.75, 16]]);
   const partyCrossRoute = [...halfCrossRoute.slice(1).reverse().map(([x, y]) => [-x, y]), ...halfCrossRoute];
   const sideTables = [
-    { x: 4.05, y: 21.25, diameter: 2.06 },
-    { x: 8.2, y: 21, diameter: 2 },
-    { x: 12.1, y: 20.55, diameter: 1.95 },
-    { x: 16.05, y: 19.95, diameter: 1.9 },
-    { x: 4.1, y: 27.75, diameter: 2.08 },
-    { x: 8.35, y: 27.4, diameter: 2.02 },
-    { x: 11.4, y: 26.7, diameter: 1.95 },
+    { x: 7.2, y: 38, diameter: 2.06 },
+    { x: 14.6, y: 37.5, diameter: 2 },
+    { x: 21.6, y: 36.7, diameter: 1.95 },
+    { x: 28.6, y: 35.6, diameter: 1.9 },
+    { x: 7.3, y: 49.5, diameter: 2.08 },
+    { x: 14.9, y: 48.9, diameter: 2.02 },
+    { x: 20.4, y: 47.7, diameter: 1.95 },
   ];
   const tables = [
-    { x: 0, y: 21.35, diameter: 2.2 }, { x: 0, y: 27.8, diameter: 2.2 },
+    { x: 0, y: 38.2, diameter: 2.2 }, { x: 0, y: 49.6, diameter: 2.2 },
     ...sideTables, ...sideTables.map((table) => ({ ...table, x: -table.x })),
   ];
   const service = enlarge(rectangle(-3.15, 24.4, 6.3, 1.05));
@@ -225,7 +237,7 @@ const concertModel = (() => {
 
   const dome = {
     baseY: -21.05 * planScale, seamY: -11.55 * planScale, bottom: .3,
-    top: 13, width: 18 * planScale, wingBend: 2.7 * planScale,
+    top: 23, width: 25.6 * planScale, wingBend: 5.2 * planScale,
   };
   function domePoint(across, rise) {
     // A quarter ellipse in section with a lateral bow that tapers to the flat seam.
@@ -241,16 +253,21 @@ const concertModel = (() => {
   const planEdge = (band) => band.map(([x, y]) => [x, y]);
   const baseOutline = planEdge(domeBands[0]);
   const seamOutline = planEdge(domeBands.at(-1));
-  const [, domeTargetY, domeTargetHeight] = domePoint(0, .5);
-  const relayRadius = firstEdge - .09;
-  const relayOutline = arc(relayRadius);
-  const [, relayCenterY] = radial(relayRadius, 0);
-  const [relayTargetX, relayTargetY] = relayOutline[3];
-  const relayBottom = 2.55;
-  const relayTop = audience.level - audience.slab - .08;
+  const [, domeTargetY, domeTargetHeight] = domePoint(0, .32);
+  const relayCenterY = focus.y + entryEdge - .18;
+  const relayOutline = Array.from({ length: 65 }, (_, index) => {
+    const across = index / 32 - 1;
+    return [44 * across, relayCenterY - 17.5 * across ** 2];
+  });
+  const relayBottom = 3.65;
+  const relayTop = audience.level - audience.slab - .36;
+  const relayLength = relayOutline.slice(1).reduce((sum, [x, y], i) =>
+    sum + Math.hypot(x - relayOutline[i][0], y - relayOutline[i][1]), 0);
+  const relayContentHeight = .555;
   const screens = {
     main: {
       label: '메인 돔 스크린',
+      outline: seamOutline,
       bands: domeBands,
       section: domeBands.map((band) => band[18].slice(1)),
       baseOutline,
@@ -260,30 +277,53 @@ const concertModel = (() => {
     },
     high: {
       label: '3층 상부 스크린',
-      y: dome.seamY, bottom: dome.top, top: 21.4,
+      y: dome.seamY, bottom: dome.top, top: 42,
       outline: [seamOutline[0], seamOutline.at(-1)],
     },
     relay: {
-      label: '연속 후면 중계 스크린',
+      label: '무대 뒤 스탠딩용 곡면 중계',
       y: relayCenterY, bottom: relayBottom, top: relayTop,
       outline: relayOutline,
-      length: 2 * audience.angle * relayRadius,
-      target: { x: relayTargetX, y: relayTargetY, height: (relayBottom + relayTop) / 2 },
+      length: relayLength,
+      contentHeight: relayContentHeight,
+      target: { x: 0, y: relayCenterY, height: relayBottom + (relayTop - relayBottom) * relayContentHeight },
     },
   };
 
-  const viewAt = (name, viewer, screen) => {
-    const target = screen.target ?? { y: screen.y, height: (screen.bottom + screen.top) / 2 };
+  const degrees = (angle) => angle * 180 / Math.PI;
+  const viewAt = (name, viewer, screen, contentZone = 0) => {
+    const zoneX = screen.outline[0][0] * -contentZone;
+    const target = contentZone ? {
+      x: zoneX, y: interpolate(screen.outline, 0, zoneX), height: screen.target.height,
+    } : screen.target ?? { x: 0, y: screen.y, height: (screen.bottom + screen.top) / 2 };
     const distance = Math.hypot((target.x ?? 0) - (viewer.x ?? 0), target.y - viewer.y);
-    const angle = Math.atan2(target.height - viewer.height, distance) * 180 / Math.PI;
-    return { name, viewer, target, angle };
+    const angle = degrees(Math.atan2(target.height - viewer.height, distance));
+    const [left, right] = [screen.outline[0], screen.outline.at(-1)];
+    const ray = ([x, y]) => [x - (viewer.x ?? 0), y - viewer.y];
+    const [ax, ay] = ray(left), [bx, by] = ray(right);
+    const span = degrees(Math.atan2(Math.abs(ax * by - ay * bx), ax * bx + ay * by));
+    return { name, viewer, target, angle, span };
   };
+  const rearContentZone = (x) => Math.abs(x) >= 14 ? Math.sign(x) * .73 : 0;
+  const rearViewAt = (x, y) => viewAt('1층 뒤 → 중계', { x, y, height: standingEye }, screens.relay, rearContentZone(x));
+  const rearLook = { x: 0, y: -15.8 * planScale };
   const sightlines = {
     front: viewAt('1층 앞 → 메인', { y: 5.2 * planScale, height: standingEye }, screens.main),
-    rear: viewAt('1층 뒤 → 중계', { x: -8.3 * planScale, y: -15.8 * planScale, height: standingEye }, screens.relay),
+    rear: rearViewAt(rearLook.x, rearLook.y),
+    rearSide: { ...rearViewAt(-8.3 * planScale, rearLook.y), name: '1층 뒤 측면 → 중계' },
     seats: viewAt('2층 → 메인', { y: rows.at(-1).y, height: rows.at(-1).eye }, screens.main),
     lounge: viewAt('3층 → 상부', { y: lounge.railY(0) + .55, height: lounge.level + standingEye }, screens.high),
   };
+  const coverageSets = {
+    front: standingSlots.front.map(([x, y]) => viewAt('', { x, y, height: standingEye }, screens.main)),
+    rear: standingSlots.rear.map(([x, y]) => rearViewAt(x, y)),
+    seats: rows.flatMap((row) => row.seats.map(({ x, y }) => viewAt('', { x, y, height: row.eye }, screens.main))),
+    lounge: railPoints.map(([x, y]) => viewAt('', { x, y: y + 1, height: lounge.level + standingEye }, screens.high)),
+  };
+  const coverage = Object.fromEntries(Object.entries(coverageSets).map(([zone, views]) => [zone, {
+    span: [Math.min(...views.map(({ span }) => span)), Math.max(...views.map(({ span }) => span))],
+    tilt: [Math.min(...views.map(({ angle }) => angle)), Math.max(...views.map(({ angle }) => angle))],
+  }]));
   const clearance = Math.min(...rows.slice(1).map((row, index) => {
     const previous = rows[index];
     return focus.height + (row.eye - focus.height) * previous.radius / row.radius - previous.eye;
@@ -292,12 +332,13 @@ const concertModel = (() => {
   const standingCount = standingSlots.front.length + standingSlots.rear.length;
   const loungeCount = tables.length * 3;
   const capacity = { seats: seatCount, standing: standingCount, lounge: loungeCount, total: seatCount + standingCount + loungeCount };
-  const maxAisleRise = Math.max(...rows.slice(1).map((row, index) => (row.height - rows[index].height) / audience.aisleSteps));
+  const maxAisleRise = Math.max((audience.level - audience.entryLevel) / entryStepCount,
+    ...rows.slice(1).map((row, index) => (row.height - rows[index].height) / audience.aisleSteps));
 
   return {
     planScale, hall, stage, focus, audience, lounge, colors, footprint, widthAt, rectangle, stageOutline, stageEdges, stageWalls,
-    standing, standingSlots, standingSection, rows, audienceFront, audienceGuard, audienceApron, audienceAisles, loungeOutline,
+    standing, standingSlots, standingSection, rows, audienceFront, audienceGuard, audienceEntry, audienceApron, audienceAisles, loungeOutline,
     railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, service, rearQueue, screens,
-    sightlines, clearance, seatCount, capacity, maxAisleRise,
+    sightlines, coverage, rearViewAt, clearance, seatCount, capacity, maxAisleRise,
   };
 })();

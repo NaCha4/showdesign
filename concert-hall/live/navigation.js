@@ -21,7 +21,8 @@ export function edgeDistance(x, z, polygon, closed = true) {
 }
 
 export function createNavigation(model) {
-  const { planScale, standing, stageOutline, footprint, lounge, loungeOutline, tables, service, audience, audienceApron, rows } = model;
+  const { planScale, standing, stageOutline, footprint, lounge, loungeOutline, tables, service,
+    audience, audienceEntry, audienceApron, rows, sightlines } = model;
   const surfaces = [];
   const landings = [];
   const stairs = [];
@@ -30,8 +31,7 @@ export function createNavigation(model) {
     surfaces.push({ poly, low, high, startZ, endZ, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
   }
   function span(side, left, right, fromZ, toZ) {
-    return [[left * side, fromZ], [right * side, fromZ], [right * side, toZ], [left * side, toZ]]
-      .map(([x, z]) => [x * planScale, z * planScale]);
+    return [[left * side, fromZ], [right * side, fromZ], [right * side, toZ], [left * side, toZ]];
   }
   function landing(side, left, right, fromZ, toZ, height) {
     const poly = span(side, left, right, fromZ, toZ);
@@ -40,23 +40,21 @@ export function createNavigation(model) {
   }
   function stairsBetween(side, left, right, startZ, endZ, low, high) {
     const poly = span(side, left, right, startZ, endZ);
-    const start = startZ * planScale;
-    const end = endZ * planScale;
-    stairs.push({ poly, startZ: start, endZ: end, low, high, center: side * (left + right) / 2 * planScale, width: (right - left) * planScale });
-    surface(poly, low, high, start, end);
+    stairs.push({ poly, startZ, endZ, low, high, center: side * (left + right) / 2, width: right - left });
+    surface(poly, low, high, startZ, endZ);
   }
 
   surface(loungeOutline, lounge.level);
+  for (const tread of audienceEntry) surface(tread.outline, tread.level);
   for (const row of rows) for (const tread of row.treads) surface(tread.outline, tread.level);
   surface(audienceApron, rows.at(-1).height);
   for (const side of [-1, 1]) {
-    stairsBetween(side, 14.66, 16.24, .12, 8.67, 0, audience.level);
-    landing(side, 14.63, 18.38, 8.63, 10.03, audience.level);
-    landing(side, 10.4, 14.68, 8.45, 9.95, audience.level);
-    landing(side, 9.1, 10.75, 5.86, 9.3, audience.level);
-    stairsBetween(side, 16.89, 18.44, 8.69, -1.16, audience.level, lounge.level);
-    landing(side, 15.36, 18.44, -2.55, -1.12, lounge.level);
-    landing(side, 15.36, 16.88, -1.19, 8.2, lounge.level);
+    stairsBetween(side, 46.5, 49.5, 35, 2.8, 0, audience.entryLevel);
+    landing(side, 16.9, 49.5, -1.2, 2.85, audience.entryLevel);
+    stairsBetween(side, 42.5, 45.5, 2.8, 33.9, audience.entryLevel, 22.9);
+    landing(side, 42.5, 49, 33.85, 36, 22.9);
+    stairsBetween(side, 46, 49, 33.9, 15.8, 22.9, lounge.level);
+    landing(side, 39, 49, 14.4, 19.2, lounge.level);
   }
 
   function obstacles(x, z, height) {
@@ -94,13 +92,25 @@ export function createNavigation(model) {
     return result;
   }
 
-  const midpoint = rows[Math.floor(rows.length / 2)];
+  function seatStop(row, label, id) {
+    return { id, label, x: 0, z: row.y, y: row.height, yaw: 0, eye: audience.eye,
+      pitch: Math.atan2(model.screens.main.target.height - row.eye, row.y - model.screens.main.target.y) };
+  }
+  function rearStop(id, label, { viewer, target }) {
+    return {
+      id, label, x: viewer.x, z: viewer.y, y: 0,
+      yaw: Math.atan2(viewer.x - target.x, viewer.y - target.y),
+      pitch: Math.atan2(target.height - viewer.height, Math.hypot(target.x - viewer.x, target.y - viewer.y)),
+    };
+  }
   const stops = [
-    { id: 'front', label: '1층 앞 스탠딩', x: 0, z: model.sightlines.front.viewer.y, y: 0, yaw: 0 },
-    { id: 'rear', label: '1층 뒤 스탠딩', x: -6.9 * planScale, z: -16.4 * planScale, y: 0, yaw: Math.PI + .25 },
-    { id: 'seats', label: '2층 공연석', x: 0, z: midpoint.y, y: midpoint.height, yaw: 0 },
+    { id: 'front', label: '1층 앞 스탠딩', x: 0, z: sightlines.front.viewer.y, y: 0, yaw: 0, pitch: .10 },
+    rearStop('rear', '무대 뒤 중앙', sightlines.rear),
+    rearStop('rear-side', '무대 뒤 측면', sightlines.rearSide),
+    seatStop(rows[0], '2층 앞열', 'seats'),
+    seatStop(rows.at(-1), '2층 뒷열', 'seats-back'),
     { id: 'lounge', label: '3층 파티 라운지', x: 0, z: lounge.railY(0) + 1.12, y: lounge.level, yaw: 0 },
-    { id: 'stairs', label: '오른쪽 계단 입구', x: 15.45 * planScale, z: -.45 * planScale, y: 0, yaw: Math.PI },
+    { id: 'stairs', label: '오른쪽 계단 입구', x: 48, z: 35.7, y: 0, yaw: 0 },
   ];
   for (const point of stops) point.y = floorAt(point.x, point.z, point.y) ?? point.y;
   return { floorAt, step, landings, stairs, stops, standing };

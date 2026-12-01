@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0a111d">
     <title>콘서트홀 설계 뷰어</title>
-    <link rel="stylesheet" href="./styles.css?v=arena-881">
-    <script defer src="./model.js?v=arena-881"></script>
+    <link rel="stylesheet" href="./styles.css?v=arena-4302">
+    <script defer src="./model.js?v=arena-4302"></script>
     <script defer src="./vendor/three.js"></script>
-    <script defer src="./views.js?v=arena-881"></script>
-    <script defer src="./perspective.js?v=arena-881"></script>
-    <script defer src="./viewer.js?v=arena-881"></script>
+    <script defer src="./views.js?v=arena-4302"></script>
+    <script defer src="./perspective.js?v=arena-4302"></script>
+    <script defer src="./viewer.js?v=arena-4302"></script>
   </head>
   <body>
     <header class="topbar">
@@ -18,7 +18,7 @@
         <span class="brand-icon" aria-hidden="true"><i></i></span>
         <span>설계 검토 <b>·</b> 콘서트홀</span>
       </div>
-      <a href="./live/?v=arena-881" class="draft">3D 공연장 열기</a>
+      <a href="./live/?v=arena-4302" class="draft">3D 공연장 열기</a>
     </header>
 
     <main class="workspace">
@@ -86,11 +86,12 @@
             <p class="sidebar-note" id="view-note"></p>
           </section>
           <details class="panel basis">
-            <summary>시야 산정 기준</summary>
-            <p>2층 C값은 뒤 좌석의 시선이 앞 좌석의 눈높이보다 얼마나 높은지 뜻합니다. 앉은 눈높이 1.20 m, 무대 주시점은 바닥에서 2.04 m로 가정했습니다. <a href="https://rusecure.fifa.com/en/innovation/stadium-guidelines/general-process-guidelines/design/stadium-bowl" target="_blank" rel="noreferrer">시야 기하 참고</a></p>
-            <p>스크린은 대표 관람 위치에서 화면의 주시점까지의 수직 각도로 비교했습니다. <a href="https://www.avixa.org/standards/discas-calculators/discas/learn-more-about-display-size" target="_blank" rel="noreferrer">AVIXA 화면 배치 참고</a></p>
+            <summary>시야와 공연 연출의 설계 근거</summary>
+            <p><strong>객석 단차.</strong> C값은 뒤 좌석의 무대 시선이 바로 앞 관객의 눈 위로 지나는 높이입니다. 앉은 눈높이 1.20m, 무대 주시점 2.70m를 기준으로 매 열에 120mm 여유를 줍니다. <a href="https://publications.fifa.com/es/football-stadiums-guidelines/general-process-guidelines/design/stadium-bowl/" target="_blank" rel="noreferrer">FIFA 객석 시야 기하</a></p>
+            <p><strong>화면 배치.</strong> 수평 화면각과 화면 중심의 수직 각도를 함께 계산합니다. 무대 뒤는 가까운 중계 영역에서 연주자를 보고, 화면의 나머지 폭은 주변 시야를 채우는 데 씁니다. <a href="https://www.avixa.org/standards/display-image-size-for-2d-content-in-audiovisual-system" target="_blank" rel="noreferrer">AVIXA 화면 크기와 관람 거리</a></p>
+            <p><strong>공연 연출.</strong> 음악 템포에 맞춰 풀샷과 악기·연주자 클로즈업을 번갈아 보여줍니다. 앞뒤 스탠딩, 객석, 라운지에 스피커를 나눠 가까운 구역에서도 소리가 전달되도록 구성했습니다. <a href="https://meyersound.com/news/david-geffen-hall/" target="_blank" rel="noreferrer">Meyer Sound의 구역별 스피커 적용 사례</a></p>
           </details>
-          <p class="assumption"><i aria-hidden="true"></i><span>치수는 가상 공간의 개념 설계를 위한 설정값입니다.</span></p>
+          <p class="assumption"><i aria-hidden="true"></i><span>수용 인원은 가상 배치 기준입니다. 실제 시설의 피난·구조·음향 성능은 별도 검토가 필요합니다.</span></p>
         </aside>
       </div>
     </main>

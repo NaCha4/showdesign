@@ -1,5 +1,5 @@
 (() => {
-  const { hall, stage, audience, lounge, rows, tables, capacity, seatCount, maxAisleRise, clearance, sightlines, screens } = concertModel;
+  const { hall, stage, audience, lounge, rows, tables, capacity, seatCount, maxAisleRise, clearance, sightlines, coverage, screens } = concertModel;
   const canvas = document.querySelector('#blueprint');
   const plot = document.querySelector('#plot');
   const modelHost = document.querySelector('#perspective');
@@ -17,23 +17,27 @@
   const meters = (value) => `${value.toFixed(2)} m`;
   const angle = (degrees) => `${degrees >= 0 ? '+' : '−'}${Math.abs(degrees).toFixed(1)}°`;
   const level = (height) => `+${meters(height)}`;
+  const count = (value) => value.toLocaleString('ko-KR');
+  const horizontal = (zone) => coverage[zone].span.map((degrees) => `${Math.round(degrees)}°`).join('–');
   const widths = tables.map(({ diameter }) => diameter);
   const clearanceMM = `${Math.round(clearance * 1000)} mm`;
   const modelSize = ['홀 폭 × 깊이', `${hall.width} × ${hall.back - hall.front} m`];
   const viewInfo = {
     section: {
-      title: 'A–A 단면도', metric: '대표 화면 시선 각도',
-      values: Object.values(sightlines).map((shot) => [shot.name, angle(shot.angle)]),
-      note: '후면 중계는 2층 객석의 곡선 앞단 아래를 따라 이어집니다. 점선 면은 양쪽 끝의 위치를 단면에 겹쳐 표시한 것입니다.',
+      title: 'A–A 단면도', metric: '대표 위치의 화면 중심 각도',
+      values: [...Object.values(sightlines).map((shot) => [shot.name, angle(shot.angle)]),
+        ['뒤 스탠딩 수평 화면각', horizontal('rear')], ['전체 가상 배치', `${count(capacity.total)}명`]],
+      note: '수직 각도는 눈높이를 기준으로 합니다. 점선 면은 곡면 중계 스크린 양끝을 단면에 투영한 범위입니다.',
     },
     audience: {
       title: '2층 평면도 · 공연석', metric: '객석 검토',
       values: [
-        ['좌석 배치', `${seatCount}석 · ${rows.length}열`], ['첫 열 바닥', level(audience.level)], ['열 간격', meters(audience.step)],
+        ['좌석 배치', `${count(seatCount)}석 · ${rows.length}열`], ['첫 열 바닥', level(audience.level)], ['열 간격', meters(audience.step)],
+        ['첫 열 → 무대 주시점', meters(audience.first)], ['돔 수평 화면각', horizontal('seats')],
         ['대표 무대 시야 C값', clearanceMM], ['통로 최대 단높이', `${Math.round(maxAisleRise * 1000)} mm`],
         ['3층 아래 최소 여유 높이*', meters(lounge.level - lounge.slab - rows.at(-1).height)],
       ],
-      note: '*겹치는 구간의 좌석 마감면에서 상부 슬래브 하단까지입니다. 방사형 좌석은 무대를 향하고, 객석 단차는 통로의 작은 계단으로 나눴습니다.',
+      note: '*겹치는 구간의 맨 뒤 좌석 바닥과 라운지 슬래브 하단 사이입니다. 첫 열 앞쪽의 낮은 통로로 난간이 무대 시선을 가리지 않게 했습니다.',
     },
     lounge: {
       title: '3층 평면도 · 파티 라운지', metric: '라운지 동선 검토',
@@ -43,21 +47,22 @@
         ['난간 관람 띠', meters(lounge.viewingDepth)], ['순환 통로 폭', meters(lounge.partyAisle)],
         ['테이블 사이 가로 통로', meters(lounge.crossAisle)],
         ['테이블 가장자리 여유', meters(lounge.tableClearance)],
-        ['라운지 바닥', level(lounge.level)],
+        ['라운지 바닥', level(lounge.level)], ['난간에서 상부 화면각', horizontal('lounge')],
       ],
       note: '테이블을 두 줄로 나누고, 가운데 가로 통로를 양끝에서 순환 통로와 연결했습니다.',
     },
     ground: {
       title: '1층 평면도 · 스탠딩', metric: '스탠딩 검토',
       values: [
-        modelSize, ['가상 스탠딩 배치', `${capacity.standing}명`], ['무대 단차', meters(stage.height)],
+        modelSize, ['가상 스탠딩 배치', `${count(capacity.standing)}명`], ['무대 단차', meters(stage.height)],
         ['후면 중계 길이 × 높이', `${screens.relay.length.toFixed(1)} × ${(screens.relay.top - screens.relay.bottom).toFixed(2)} m`],
+        ['뒤 스탠딩 수평 화면각', horizontal('rear')], ['앞 스탠딩 수평 화면각', horizontal('front')],
       ],
-      note: '곡선 무대 단차가 양쪽 벽에 닿아 앞쪽과 뒤쪽 스탠딩을 가릅니다. 점선은 뒤쪽에서 무대 가장자리 위로 화면을 보는 시야선입니다.',
+      note: '점선은 무대 뒤 중앙과 양쪽에서 가장 가까운 중계 영역을 보는 시선입니다. 화면각은 곡면 양끝이 눈에서 이루는 각도입니다.',
     },
     perspective: {
-      title: '3D 배치 모형', metric: '임시 치수',
-      values: [modelSize, ['가상 배치 합계', `${capacity.total}명`], ['천장 높이', meters(hall.height)],
+      title: '3D 배치 모형', metric: '공간 치수',
+      values: [modelSize, ['가상 배치 합계', `${count(capacity.total)}명`], ['천장 높이', meters(hall.height)],
         ['2층 첫 열', level(audience.level)], ['3층 라운지', level(lounge.level)]],
       note: '스탠딩, 계단식 객석, 라운지와 서로 다른 높이의 화면을 한 모형에서 확인할 수 있습니다.',
     },
