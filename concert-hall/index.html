@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a111d">
+    <title>콘서트홀 설계 뷰어</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./model.js"></script>
+    <script defer src="./vendor/three.js"></script>
+    <script defer src="./views.js"></script>
+    <script defer src="./perspective.js"></script>
+    <script defer src="./viewer.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><i></i></span>
+        <span>설계 검토 <b>·</b> 콘서트홀</span>
+      </div>
+      <a href="./live/" class="draft">3D 공연장 열기</a>
+    </header>
+
+    <main class="workspace">
+      <div class="page-heading">
+        <div>
+          <h1>콘서트홀</h1>
+          <p>스탠딩, 공연석, 파티 라운지의 배치와 시야를 검토하세요.</p>
+        </div>
+        <div class="view-tabs" role="tablist" aria-label="도면 보기">
+          <button id="tab-section" role="tab" aria-controls="drawing" aria-selected="true" data-view="section">단면도</button>
+          <button id="tab-audience" role="tab" aria-controls="drawing" aria-selected="false" data-view="audience" tabindex="-1" aria-label="2층 평면도">2층<span class="tab-suffix"> 평면도</span></button>
+          <button id="tab-lounge" role="tab" aria-controls="drawing" aria-selected="false" data-view="lounge" tabindex="-1" aria-label="3층 평면도">3층<span class="tab-suffix"> 평면도</span></button>
+          <button id="tab-ground" role="tab" aria-controls="drawing" aria-selected="false" data-view="ground" tabindex="-1" aria-label="1층 평면도">1층<span class="tab-suffix"> 평면도</span></button>
+          <button id="tab-perspective" role="tab" aria-controls="drawing" aria-selected="false" data-view="perspective" tabindex="-1">3D</button>
+        </div>
+      </div>
+
+      <div class="review-grid">
+        <section class="sheet" id="drawing" role="tabpanel" aria-labelledby="tab-section">
+          <header class="sheet-header">
+            <h2 id="sheet-title">A–A 단면도</h2>
+            <button class="line-toggle" id="line-toggle" type="button" aria-pressed="true">시야선</button>
+          </header>
+          <div class="plot" id="plot" tabindex="0" role="group" aria-label="도면 화면. 방향키로 이동하거나 회전합니다.">
+            <canvas id="blueprint" aria-label="콘서트홀 A–A 단면도"></canvas>
+            <div class="perspective" id="perspective" hidden></div>
+            <div class="toolbox" role="group" aria-label="도면 확대 및 원위치">
+              <button type="button" id="zoom-in" aria-label="확대" title="확대">+</button>
+              <button type="button" id="zoom-out" aria-label="축소" title="축소">−</button>
+              <button type="button" id="reset-view" aria-label="원위치" title="원위치">⌂</button>
+            </div>
+            <div id="view-error" class="view-error" role="status" hidden></div>
+          </div>
+          <footer class="sheet-footer">
+            <span id="view-hint">드래그로 도면 이동 · 스크롤로 확대·축소</span>
+            <span class="unit">단위 <b>m</b></span>
+          </footer>
+        </section>
+
+        <aside class="sidebar" aria-label="설계 정보">
+          <section class="panel">
+            <h2>공간 구성</h2>
+            <p class="sidebar-note">요소를 선택하면 도면에서 강조됩니다.</p>
+            <div class="layers" role="group" aria-label="강조할 공간">
+              <button type="button" class="layer" data-layer="stage" aria-pressed="false">
+                <i aria-hidden="true"></i><span>밴드 무대<small>양쪽 벽까지 이어지는 곡선 단차</small></span>
+              </button>
+              <button type="button" class="layer" data-layer="standing" aria-pressed="false">
+                <i aria-hidden="true"></i><span>1층 스탠딩<small>앞·뒤 자유 관람</small></span>
+              </button>
+              <button type="button" class="layer" data-layer="audience" aria-pressed="false">
+                <i aria-hidden="true"></i><span>2층 공연석<small>부채꼴 단차 객석</small></span>
+              </button>
+              <button type="button" class="layer" data-layer="lounge" aria-pressed="false">
+                <i aria-hidden="true"></i><span>3층 파티 라운지<small>원형 테이블 · 순환 통로</small></span>
+              </button>
+              <button type="button" class="layer" data-layer="screens" aria-pressed="false">
+                <i aria-hidden="true"></i><span>스크린<small>메인 돔 · 연속 후면 중계 · 3층 상부</small></span>
+              </button>
+            </div>
+          </section>
+          <section class="panel figures">
+            <h2 id="metrics-title">단면 검토</h2>
+            <dl id="measurements"></dl>
+            <p class="sidebar-note" id="view-note"></p>
+          </section>
+          <details class="panel basis">
+            <summary>시야 산정 기준</summary>
+            <p>2층 C값은 뒤 좌석의 시선이 앞 좌석의 눈높이보다 얼마나 높은지 뜻합니다. 앉은 눈높이 1.20 m, 무대 주시점은 바닥에서 2.04 m로 가정했습니다. <a href="https://rusecure.fifa.com/en/innovation/stadium-guidelines/general-process-guidelines/design/stadium-bowl" target="_blank" rel="noreferrer">시야 기하 참고</a></p>
+            <p>스크린은 대표 관람 위치에서 화면의 주시점까지의 수직 각도로 비교했습니다. <a href="https://www.avixa.org/standards/discas-calculators/discas/learn-more-about-display-size" target="_blank" rel="noreferrer">AVIXA 화면 배치 참고</a></p>
+          </details>
+          <p class="assumption"><i aria-hidden="true"></i><span>치수는 가상 공간의 개념 설계를 위한 설정값입니다.</span></p>
+        </aside>
+      </div>
+    </main>
+    <noscript><p class="view-error">설계도 보기를 이용하려면 JavaScript를 켜주세요.</p></noscript>
+  </body>
+</html>
