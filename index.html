@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#080f1c">
+    <meta name="description" content="행성의 고리를 내려다보는 WebXR 우주 관측소. Meta Quest와 일반 브라우저에서 탐험하세요.">
+    <title>여명 관측소 · Aurora Station</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <canvas id="world" aria-label="여명 관측소 3D 장면"></canvas>
+    <div class="veil" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <button class="brand" id="home" type="button" aria-label="여명 관측소 처음 화면">
+        <span class="emblem" aria-hidden="true"></span>
+        <span><strong>AURORA</strong><small>ORBITAL STATION</small></span>
+      </button>
+      <button class="guide button" id="open-guide" type="button">
+        <span class="info" aria-hidden="true">?</span> 조작 안내
+      </button>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="title">
+        <p class="eyebrow"><span></span> WEBXR ORBITAL EXPERIENCE</p>
+        <h1 id="title">여명<br> 관측소<span>.</span></h1>
+        <p class="description">행성의 고리 위에 떠 있는 관측소.<br>세 곳의 관측 지점에서 저마다 다른 우주를 만나보세요.</p>
+        <div class="actions">
+          <button id="enter-vr" class="button primary" type="button" disabled>
+            <span class="headset" aria-hidden="true"><i></i><i></i></span> VR 입장
+          </button>
+          <button id="explore" class="button secondary" type="button" disabled>화면으로 탐험</button>
+        </div>
+        <p class="compatibility" id="status" role="status">3D 공간을 준비하는 중입니다.</p>
+      </section>
+
+      <div class="crosshair" aria-hidden="true"></div>
+      <div class="touch-move" id="touch-move" hidden>
+        <button type="button" data-key="KeyW" aria-label="앞으로 이동">▲</button>
+        <button type="button" data-key="KeyA" aria-label="왼쪽으로 이동">◀</button>
+        <button type="button" data-key="KeyS" aria-label="뒤로 이동">▼</button>
+        <button type="button" data-key="KeyD" aria-label="오른쪽으로 이동">▶</button>
+      </div>
+
+      <nav class="locations" aria-label="관측 지점">
+        <div class="location-heading">
+          <div><span class="live-dot" aria-hidden="true"></span> 관측 지점</div>
+          <span class="position" id="position" aria-live="polite">01 / 03</span>
+        </div>
+        <div class="location-grid">
+          <button class="location" type="button" data-stop="0" aria-current="true" disabled>
+            <span class="location-icon planet-icon" aria-hidden="true"></span>
+            <span><strong>중앙 전망대</strong><small>OBSERVATION DECK</small></span>
+          </button>
+          <button class="location" type="button" data-stop="1" disabled>
+            <span class="location-icon prism-icon" aria-hidden="true"></span>
+            <span><strong>프리즘 연구실</strong><small>PRISM LAB</small></span>
+          </button>
+          <button class="location" type="button" data-stop="2" disabled>
+            <span class="location-icon array-icon" aria-hidden="true"></span>
+            <span><strong>안테나 데크</strong><small>ANTENNA PLATFORM</small></span>
+          </button>
+        </div>
+      </nav>
+    </main>
+
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog">
+        <button class="button close" aria-label="조작 안내 닫기" autofocus>×</button>
+      </form>
+      <h2 id="guide-title">조작 안내</h2>
+      <section>
+        <h3>Meta Quest</h3>
+        <p>Quest 브라우저에서 이 페이지를 열고 <strong>VR 입장</strong>을 선택하세요.</p>
+        <p>컨트롤러로 빛나는 원을 가리키고 트리거를 당기면 해당 관측 지점으로 이동합니다. 오른쪽 스틱을 좌우로 밀어 30°씩 회전할 수 있습니다.</p>
+      </section>
+      <section>
+        <h3>일반 브라우저</h3>
+        <p><strong>화면으로 탐험</strong>을 선택한 뒤 드래그해 둘러보세요. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키로 이동합니다. 터치 화면에서는 화면 하단 이동 버튼을 사용하세요.</p>
+        <p>관측 지점 버튼을 누르면 바로 이동합니다. 왼쪽 위 <strong>AURORA</strong>를 누르면 처음 화면으로 돌아갑니다.</p>
+      </section>
+    </dialog>
+    <noscript><p class="no-script">3D 관측소를 열려면 JavaScript를 켜주세요.</p></noscript>
+  </body>
+</html>
