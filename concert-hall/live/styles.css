@@ -28,6 +28,8 @@ main { min-height:100svh; position:relative; display:flex; align-items:center; p
 h1 { font-size:clamp(3.35rem,min(8vw,11vh),7rem); line-height:1.02; letter-spacing:-.104em; font-weight:810; }
 h1 span { color:var(--warm); margin-left:.04em; }
 .summary { max-width:24rem; margin:1.35rem 0 1.4rem; color:#f6e8dc; font-size:1rem; line-height:1.73; word-break:keep-all; }
+.extent { color:var(--warm); font-size:.83rem; font-weight:670; margin:-.55rem 0 1.05rem; }
+.extent:empty { display:none; }
 .actions { display:flex; gap:.6rem; flex-wrap:wrap; }
 .actions button { padding:.83rem 1.1rem; font-size:.93rem; }
 .primary,.show-start { background:var(--warm); border:1px solid var(--warm); color:#211814; }

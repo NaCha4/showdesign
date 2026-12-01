@@ -1,12 +1,14 @@
-export function speakerLayout(stageHeight) {
+export function speakerLayout({ stage, planScale, lounge }) {
   return [-1, 1].flatMap((side) => [
-    { role:'main', x:side*10.2, y:7.4, z:-6.72, aim:[-side*.28,-.26,1], delay:0, gain:.69, cutoff:14000 },
-    { role:'rear', x:side*10.55, y:5.65, z:-8.1, aim:[-side*.24,-.29,-1], delay:.018, gain:.49, cutoff:8700 },
+    { role:'main', x:side*10.2, y:8.35, z:-6.72, aim:[-side*.28,-.26,1], delay:0, gain:.69, cutoff:14000 },
+    { role:'front-fill', x:side*4.3, y:stage.height+.27, z:-5.72, aim:[-side*.15,.06,1], delay:.009, gain:.18, cutoff:9200 },
+    { role:'rear', x:side*10.55, y:6.4, z:-8.1, aim:[-side*.24,-.29,-1], delay:.018, gain:.49, cutoff:8700 },
+    { role:'rear-fill', x:side*8.15, y:4.46, z:-12.75, aim:[-side*.24,-.43,-1], delay:.032, gain:.24, cutoff:7600 },
     { role:'delay', x:side*11.5, y:4.14, z:8.16, aim:[-side*.28,-.55,1], delay:.041, gain:.27, cutoff:8100 },
-    { role:'balcony', x:side*10.25, y:10.46, z:8.03, aim:[-side*.39,-.47,1], delay:.044, gain:.30, cutoff:10500 },
-    { role:'lounge', x:side*10.25, y:14.84, z:15.54, aim:[-side*.38,-.89,.46], delay:.056, gain:.23, cutoff:8400 },
-    { role:'sub', x:side*8.65, y:stageHeight+.36, z:-6.18, aim:[0,0,1], delay:0, gain:.26, cutoff:145 },
-  ]);
+    { role:'balcony', x:side*10.25, y:11.28, z:8.03, aim:[-side*.39,-.47,1], delay:.044, gain:.30, cutoff:10500 },
+    { role:'lounge', x:side*10.25, y:lounge.level+2.34, z:15.54, aim:[-side*.38,-.89,.46], delay:.056, gain:.23, cutoff:8400 },
+    { role:'sub', x:side*8.65, y:stage.height+.36, z:-6.18, aim:[0,0,1], delay:0, gain:.26, cutoff:145 },
+  ]).map((speaker) => ({...speaker,x:speaker.x*planScale,z:speaker.z*planScale,delay:speaker.delay*planScale}));
 }
 
 const bpm = 112;
@@ -101,7 +103,7 @@ async function houseMusic() {
 }
 
 export function createSound(model, status) {
-  const speakers=speakerLayout(model.stage.height);
+  const speakers=speakerLayout(model);
   let context, input, master, running, builtin, version=0;
   let enabled=false, muted=false;
 
@@ -125,7 +127,7 @@ export function createSound(model, status) {
         level.gain.value=speaker.gain;
         pan.panningModel='HRTF';
         pan.distanceModel='inverse';
-        pan.refDistance=speaker.role==='main'?5.2:3.3;
+        pan.refDistance=(speaker.role==='main'?5.2:3.3)*model.planScale;
         pan.rolloffFactor=1.3;
         pan.maxDistance=75;
         pan.coneInnerAngle=speaker.role==='sub'?360:98;

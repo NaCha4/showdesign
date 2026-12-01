@@ -36,7 +36,7 @@ function setup(){
   rig.add(camera);
   scene.add(rig);
   const venue=createVenue(scene,model,nav);
-  const band=createBand(scene,model.stage);
+  const band=createBand(scene,model);
   const crowd=createCrowd(scene,model);
   const sound=createSound(model,audioStatus);
   const panel=createXRPanel(scene,nav.stops,action);
@@ -90,7 +90,7 @@ function setup(){
     if(!exploring) entrance();
   }
   function entrance(){
-    rig.position.set(window.innerWidth>660?-6.75:-2.1,0,10);
+    rig.position.set((window.innerWidth>660?-6.75:-2.1)*model.planScale,0,10*model.planScale);
     rig.rotation.set(0,window.innerWidth>660?-.03:-.11,0);
     camera.position.set(0,2.8,0);
     camera.rotation.set(.035,0,0);
@@ -103,7 +103,7 @@ function setup(){
     $('where').textContent=exploring||xrSession?selectedStop.label:'입장 대기';
     $('show-toggle').textContent=playing?'공연 종료':'공연 시작';
     $('show-status').textContent=playing?'공연 중':'대기 중';
-    $('crowd-toggle').textContent=audienceOn?'관객 제거':'관객 추가';
+    $('crowd-toggle').textContent=audienceOn?'관객 제거':`관객 추가 · ${crowd.total}명`;
     $('crowd-toggle').setAttribute('aria-pressed',String(audienceOn));
     $('audio-toggle').textContent=muted?'입체음향 음소거 해제':'입체음향 음소거';
     $('audio-toggle').setAttribute('aria-pressed',String(muted));
@@ -367,14 +367,14 @@ function setup(){
     const view=shots[shot];
     const wide=panoramas[shot];
     const {standard:film,panorama:relayFilm}=cameras[shot];
-    film.position.set(...view.pos);
+    film.position.set(view.pos[0]*model.planScale,view.pos[1],view.pos[2]*model.planScale);
     film.fov=view.fov;
     film.updateProjectionMatrix();
-    film.lookAt(...view.at);
-    relayFilm.position.set(...wide.pos);
+    film.lookAt(view.at[0]*model.planScale,view.at[1],view.at[2]*model.planScale);
+    relayFilm.position.set(wide.pos[0]*model.planScale,wide.pos[1],wide.pos[2]*model.planScale);
     relayFilm.fov=wide.fov;
     relayFilm.updateProjectionMatrix();
-    relayFilm.lookAt(...wide.at);
+    relayFilm.lookAt(wide.at[0]*model.planScale,wide.at[1],wide.at[2]*model.planScale);
     const target=renderer.getRenderTarget();
     const prior=renderer.xr.enabled;
     renderer.xr.enabled=false;
@@ -389,6 +389,7 @@ function setup(){
     }
   }
 
+  $('hall-size').textContent=`${model.hall.width} × ${model.hall.back-model.hall.front} m · 2층 ${model.capacity.seats}석`;
   resize();
   window.addEventListener('resize',resize);
   activeUi();
@@ -436,7 +437,7 @@ function setup(){
         eyes(false);
       }
     }
-    if(audienceOn) crowd.animate(reducedMotion.matches?0:now);
+    if(audienceOn) crowd.animate(now,head,reducedMotion.matches);
     const elapsed=Math.max(0,now-showStart);
     venue.animate(reducedMotion.matches?0:elapsed,playing);
     if(playing){

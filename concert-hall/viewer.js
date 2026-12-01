@@ -1,5 +1,5 @@
 (() => {
-  const { hall, stage, audience, lounge, rows, tables, seatCount, maxAisleRise, clearance, sightlines, screens } = concertModel;
+  const { hall, stage, audience, lounge, rows, tables, capacity, seatCount, maxAisleRise, clearance, sightlines, screens } = concertModel;
   const canvas = document.querySelector('#blueprint');
   const plot = document.querySelector('#plot');
   const modelHost = document.querySelector('#perspective');
@@ -38,7 +38,8 @@
     lounge: {
       title: '3층 평면도 · 파티 라운지', metric: '라운지 동선 검토',
       values: [
-        ['원형 테이블', `${tables.length}개`], ['테이블 지름', `${Math.min(...widths).toFixed(1)}–${Math.max(...widths).toFixed(1)} m`],
+        ['원형 테이블', `${tables.length}개`], ['가상 테이블 관객', `${capacity.lounge}명`],
+        ['테이블 지름', `${Math.min(...widths).toFixed(1)}–${Math.max(...widths).toFixed(1)} m`],
         ['난간 관람 띠', meters(lounge.viewingDepth)], ['순환 통로 폭', meters(lounge.partyAisle)],
         ['테이블 사이 가로 통로', meters(lounge.crossAisle)],
         ['테이블 가장자리 여유', meters(lounge.tableClearance)],
@@ -49,14 +50,15 @@
     ground: {
       title: '1층 평면도 · 스탠딩', metric: '스탠딩 검토',
       values: [
-        modelSize, ['무대 단차', meters(stage.height)],
+        modelSize, ['가상 스탠딩 배치', `${capacity.standing}명`], ['무대 단차', meters(stage.height)],
         ['후면 중계 길이 × 높이', `${screens.relay.length.toFixed(1)} × ${(screens.relay.top - screens.relay.bottom).toFixed(2)} m`],
       ],
       note: '곡선 무대 단차가 양쪽 벽에 닿아 앞쪽과 뒤쪽 스탠딩을 가릅니다. 점선은 뒤쪽에서 무대 가장자리 위로 화면을 보는 시야선입니다.',
     },
     perspective: {
       title: '3D 배치 모형', metric: '임시 치수',
-      values: [modelSize, ['천장 높이', meters(hall.height)], ['2층 첫 열', level(audience.level)], ['3층 라운지', level(lounge.level)]],
+      values: [modelSize, ['가상 배치 합계', `${capacity.total}명`], ['천장 높이', meters(hall.height)],
+        ['2층 첫 열', level(audience.level)], ['3층 라운지', level(lounge.level)]],
       note: '스탠딩, 계단식 객석, 라운지와 서로 다른 높이의 화면을 한 모형에서 확인할 수 있습니다.',
     },
   };

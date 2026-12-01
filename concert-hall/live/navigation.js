@@ -21,7 +21,7 @@ export function edgeDistance(x, z, polygon, closed = true) {
 }
 
 export function createNavigation(model) {
-  const { standing, stageOutline, footprint, lounge, loungeOutline, tables, service, audience, audienceApron, rows } = model;
+  const { planScale, standing, stageOutline, footprint, lounge, loungeOutline, tables, service, audience, audienceApron, rows } = model;
   const surfaces = [];
   const landings = [];
   const stairs = [];
@@ -30,7 +30,8 @@ export function createNavigation(model) {
     surfaces.push({ poly, low, high, startZ, endZ, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
   }
   function span(side, left, right, fromZ, toZ) {
-    return [[left * side, fromZ], [right * side, fromZ], [right * side, toZ], [left * side, toZ]];
+    return [[left * side, fromZ], [right * side, fromZ], [right * side, toZ], [left * side, toZ]]
+      .map(([x, z]) => [x * planScale, z * planScale]);
   }
   function landing(side, left, right, fromZ, toZ, height) {
     const poly = span(side, left, right, fromZ, toZ);
@@ -39,8 +40,10 @@ export function createNavigation(model) {
   }
   function stairsBetween(side, left, right, startZ, endZ, low, high) {
     const poly = span(side, left, right, startZ, endZ);
-    stairs.push({ poly, startZ, endZ, low, high, center: side * (left + right) / 2, width: right - left });
-    surface(poly, low, high, startZ, endZ);
+    const start = startZ * planScale;
+    const end = endZ * planScale;
+    stairs.push({ poly, startZ: start, endZ: end, low, high, center: side * (left + right) / 2 * planScale, width: (right - left) * planScale });
+    surface(poly, low, high, start, end);
   }
 
   surface(loungeOutline, lounge.level);
@@ -91,13 +94,13 @@ export function createNavigation(model) {
     return result;
   }
 
-  const midpoint = rows[3];
+  const midpoint = rows[Math.floor(rows.length / 2)];
   const stops = [
-    { id: 'front', label: '1층 앞 스탠딩', x: 0, z: 5.15, y: 0, yaw: 0 },
-    { id: 'rear', label: '1층 뒤 스탠딩', x: -6.9, z: -16.4, y: 0, yaw: Math.PI + .25 },
+    { id: 'front', label: '1층 앞 스탠딩', x: 0, z: model.sightlines.front.viewer.y, y: 0, yaw: 0 },
+    { id: 'rear', label: '1층 뒤 스탠딩', x: -6.9 * planScale, z: -16.4 * planScale, y: 0, yaw: Math.PI + .25 },
     { id: 'seats', label: '2층 공연석', x: 0, z: midpoint.y, y: midpoint.height, yaw: 0 },
     { id: 'lounge', label: '3층 파티 라운지', x: 0, z: lounge.railY(0) + 1.12, y: lounge.level, yaw: 0 },
-    { id: 'stairs', label: '오른쪽 계단 입구', x: 15.45, z: -.45, y: 0, yaw: Math.PI },
+    { id: 'stairs', label: '오른쪽 계단 입구', x: 15.45 * planScale, z: -.45 * planScale, y: 0, yaw: Math.PI },
   ];
   for (const point of stops) point.y = floorAt(point.x, point.z, point.y) ?? point.y;
   return { floorAt, step, landings, stairs, stops, standing };

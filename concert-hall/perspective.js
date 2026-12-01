@@ -1,6 +1,6 @@
 function createConcertPerspective(host) {
   const {
-    hall, stage, audience, lounge, colors, footprint, rectangle, stageOutline, stageWalls, standing, rows, audienceGuard,
+    planScale, hall, stage, audience, lounge, colors, footprint, rectangle, stageOutline, stageWalls, standing, rows, audienceGuard,
     audienceApron, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens,
   } = concertModel;
   const T = ConcertThree;
@@ -12,7 +12,7 @@ function createConcertPerspective(host) {
 
   const room = new T.Scene();
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 210);
-  const target = new T.Vector3(0, 4.6, (hall.front + hall.back) / 2);
+  const target = new T.Vector3(0, 5.8, (hall.front + hall.back) / 2);
   const structural = new T.MeshStandardMaterial({ color: '#324a60', roughness: .78 });
   const aisle = new T.MeshStandardMaterial({ color: '#517595', roughness: .8 });
   const rail = new T.MeshStandardMaterial({ color: '#9bb9ca', roughness: .58 });
@@ -131,7 +131,7 @@ function createConcertPerspective(host) {
   slab(footprint, 0, .53, structural, true);
   slab(stageOutline, stage.height, stage.height, materials.stage[0], true);
   for (const wall of stageWalls) strip(wall, 0, stage.height + .8, .14, structural);
-  slab(rectangle(-3.65, -9.72, 2.1, 1.35), stage.height + .19, .19, materials.stage[1]);
+  slab(rectangle(-3.65*planScale, -9.72*planScale, 2.1, 1.35), stage.height + .19, .19, materials.stage[1]);
   for (const area of Object.values(standing)) slab(area, .028, .028, materials.standing[1]);
 
   for (const row of rows) {
@@ -168,7 +168,7 @@ function createConcertPerspective(host) {
     slab(disk(x, y, .23), lounge.level + lounge.tableHeight - .1, lounge.tableHeight - .1, materials.lounge[1]);
   }
   slab(service, lounge.level + 1.1, 1.1, materials.lounge[1], true);
-  for (const x of [-9.2, 9.2]) slab(rectangle(x - .26, 22.5, .52, .52), lounge.level - lounge.slab, lounge.level - lounge.slab, structural);
+  for (const x of [-9.2, 9.2]) slab(rectangle(x*planScale - .26, 22.5*planScale, .52, .52), lounge.level - lounge.slab, lounge.level - lounge.slab, structural);
 
   materials.screens[0].emissive.set(colors.screens);
   materials.screens[0].emissiveIntensity = .19;
@@ -181,7 +181,7 @@ function createConcertPerspective(host) {
   const relayBands = [relay.bottom, relay.top].map((height) => relay.outline.map(([x, y]) => [x, y, height]));
   screenSurface('Rear relay screen', relayBands, curvedScreenMaterial);
   addSurfaceBatches();
-  const grid = new T.GridHelper(100, 25, '#36516a', '#1b344c');
+  const grid = new T.GridHelper(100*planScale, 25, '#36516a', '#1b344c');
   grid.position.set(0, -.55, target.z);
   room.add(grid);
 
@@ -193,14 +193,15 @@ function createConcertPerspective(host) {
       const { clientWidth: width, clientHeight: height } = host;
       if (!width || !height) return;
       const aspect = width / height;
-      const frame = Math.max(27, 31 / aspect) / view.zoom;
+      const frame = Math.max(27, 31 / aspect) * planScale / view.zoom;
       camera.left = -frame * aspect;
       camera.right = frame * aspect;
       camera.top = frame;
       camera.bottom = -frame;
       camera.updateProjectionMatrix();
-      const radius = 82 * Math.cos(view.pitch);
-      camera.position.set(target.x + radius * Math.sin(view.yaw), target.y + 82 * Math.sin(view.pitch), target.z + radius * Math.cos(view.yaw));
+      const distance = 82 * planScale;
+      const radius = distance * Math.cos(view.pitch);
+      camera.position.set(target.x + radius * Math.sin(view.yaw), target.y + distance * Math.sin(view.pitch), target.z + radius * Math.cos(view.yaw));
       camera.lookAt(target);
       if (selected !== previousLayer) {
         for (const [layer, parts] of Object.entries(materials)) {

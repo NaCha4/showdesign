@@ -238,7 +238,7 @@ function keyboard(parent) {
   }
 }
 
-export function createBand(scene, stage) {
+export function createBand(scene, { stage, planScale }) {
   const group = new T.Group();
   group.name = 'House band';
   scene.add(group);
@@ -255,9 +255,9 @@ export function createBand(scene, stage) {
     const artist = createArtist({ skin:info.skin, clothes:info.clothes, hair:info.hair, bodyScale:info.scale, sitting:info.role==='drum' });
     const deck = new T.Group();
     const riser = info.role === 'drum' ? .23 : 0;
-    deck.position.set(info.x, stage.height + riser, info.z);
+    deck.position.set(info.x * planScale, stage.height + riser, info.z * planScale);
     group.add(deck);
-    if (riser) mesh(group,box,mat('#33323b'),[info.x,stage.height+riser/2,info.z+.28],[1.81,riser,1.7]);
+    if (riser) mesh(group,box,mat('#33323b'),[info.x * planScale,stage.height+riser/2,info.z * planScale+.28],[1.81,riser,1.7]);
     deck.add(artist.root);
     let gear;
     if(info.role==='vocal') mic(deck);
@@ -339,50 +339,68 @@ export function createCrowd(scene, model) {
     people.push({x,y,z,rotation,seated,scale:.88+random()*.22,width:.88+random()*.26,phase:random()*Math.PI*2,
       cloth:pick(PALETTES.fabric),pants:pick(PALETTES.pants),hair:pick(PALETTES.hair),skin:pick(PALETTES.skin),shoe:new T.Color('#231f26')});
   }
-  for(const [name, polygon] of Object.entries(model.standing)){
-    const startZ=name==='rear'?-17.1:-2.8;
-    const endZ=name==='rear'?-12.65:9.05;
-    for(let z=startZ;z<endZ;z+=1.48) for(let x=-12.5;x<13;x+=1.45) {
-      const px=x+(random()-.5)*.61, pz=z+(random()-.5)*.56;
-      if(Math.abs(px)<1.35 || !inside(px,pz,polygon) || edgeDistance(px,pz,polygon)<.40 || random()>.54) continue;
-      const face=name==='rear' ? Math.atan2(-px*.16,18) : Math.PI+Math.atan2(px*.28,18);
+  for(const [name, slots] of Object.entries(model.standingSlots)){
+    for(const [x,z] of slots){
+      if(random()>.92) continue;
+      const px=x+(random()-.5)*.44, pz=z+(random()-.5)*.44;
+      const targetZ=name==='rear'?model.screens.relay.y:model.stage.front;
+      const face=Math.atan2(-px*.55,targetZ-pz);
       person(px,0,pz,face+(random()-.5)*.26,false);
     }
   }
   for(const row of model.rows) for(const seat of row.seats) {
-    if(random()>.63) continue;
+    if(random()>.83) continue;
     person(seat.x,seat.height,seat.y,seat.angle+Math.PI,true);
   }
   for(const [i,table] of model.tables.entries()){
     const {x,y:z,diameter} = table;
-    const offset=diameter/2+.27;
-    person(x+(i%2?1:-1)*offset,model.lounge.level,z-.04,i%2?-1.33:1.48,false);
+    const offset=diameter/2+.31;
+    for(let place=0;place<3;place++){
+      const angle=place*Math.PI*2/3+i*.39;
+      const px=x+Math.sin(angle)*offset, pz=z+Math.cos(angle)*offset;
+      const {lounge,loungeOutline,partyRoute,partyCrossRoute}=model;
+      if(!inside(px,pz,loungeOutline) ||
+        edgeDistance(px,pz,partyRoute)<lounge.partyAisle/2+.24 ||
+        edgeDistance(px,pz,partyCrossRoute,false)<lounge.crossAisle/2+.24) continue;
+      person(px,lounge.level,pz,Math.atan2(x-px,z-pz),false);
+    }
   }
   const group = new T.Group();
   group.name = 'Audience';
   scene.add(group);
   const material = new T.MeshStandardMaterial({ color:'#ffffff', roughness:.83 });
-  const form = new T.SphereGeometry(1, 14, 10);
-  const instances = crowdParts.map(([palette])=>{
-    const shape=new T.InstancedMesh(form,material,people.length);
-    shape.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    for(const [i,p] of people.entries()) shape.setColorAt(i,p[palette]);
-    // The world-space instances span all occupied levels.
-    shape.frustumCulled=false;
-    group.add(shape);
-    return shape;
-  });
+  function population(parts, form){
+    const instances = parts.map(()=>{
+      const shape=new T.InstancedMesh(form,material,people.length);
+      shape.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      shape.instanceColor=new T.InstancedBufferAttribute(new Float32Array(people.length*3),3).setUsage(T.DynamicDrawUsage);
+      // The world-space instances span all occupied levels.
+      shape.frustumCulled=false;
+      group.add(shape);
+      return shape;
+    });
+    return {parts,instances,count:0};
+  }
+  const detailed=population(crowdParts.map((_,i)=>i),new T.SphereGeometry(1,16,12));
+  const distant=population([0,2,4,5,9,10,13,14,15,16],new T.SphereGeometry(1,8,5));
   const transform = new T.Object3D();
   const rootRotation = new T.Quaternion();
   const up = new T.Vector3(0,1,0);
   let previous = -1;
-  function animate(time){
-    if(time-previous<.064&&time>=previous) return;
-    previous=time;
-    for(const [i, person] of people.entries()){
+  function animate(now, eye, stationary=false){
+    if(now-previous<.082&&now>=previous) return;
+    previous=now;
+    const time=stationary?0:now;
+    detailed.count=distant.count=0;
+    for(const person of people){
       const {scale,width,phase,seated}=person;
+      const lodRadius=person.detail?15.5:13.5;
+      person.detail=!!eye && (eye.x-person.x)**2+(eye.y-person.y-1.2)**2+(eye.z-person.z)**2<lodRadius**2;
+      const bucket=person.detail?detailed:distant;
+      const i=bucket.count++;
       rootRotation.setFromAxisAngle(up,person.rotation+Math.sin(time*1.5+phase)*.05);
-      for(const [part,[,x,y,z,w,h,d,lean]] of crowdParts.entries()){
+      for(const [slot,part] of bucket.parts.entries()){
+        const [palette,x,y,z,w,h,d,lean]=crowdParts[part];
         let height=y, depth=z, stretch=h;
         if(seated){
           height-=y>.9?.38:y*.29;
@@ -398,10 +416,15 @@ export function createCrowd(scene, model) {
         transform.quaternion.premultiply(rootRotation);
         transform.scale.set(w*scale*width,stretch*scale,d*scale);
         transform.updateMatrix();
-        instances[part].setMatrixAt(i,transform.matrix);
+        bucket.instances[slot].setMatrixAt(i,transform.matrix);
+        bucket.instances[slot].setColorAt(i,person[palette]);
       }
     }
-    for (const object of instances) object.instanceMatrix.needsUpdate=true;
+    for (const bucket of [detailed,distant]) for(const object of bucket.instances){
+      object.count=bucket.count;
+      object.instanceMatrix.needsUpdate=true;
+      object.instanceColor.needsUpdate=true;
+    }
   }
   animate(0);
   group.visible=false;

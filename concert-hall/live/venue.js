@@ -201,19 +201,19 @@ const screenBands = ({ outline, bottom, top }) =>
   [bottom, top].map((height) => outline.map(([x, z]) => [x, z, height]));
 
 export function createVenue(scene, model, navigation) {
-  const { hall, stage, stageEdges, stageWalls, stageOutline, standing, footprint, audience, audienceGuard,
+  const { planScale, hall, stage, stageEdges, stageWalls, stageOutline, standing, footprint, audience, audienceGuard,
     audienceApron, rows, lounge, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens } = model;
   scene.background = new T.Color('#111722');
-  scene.fog = new T.FogExp2('#111824', .009);
+  scene.fog = new T.FogExp2('#111824', .009 / planScale);
   const space = new T.Group();
   const stageSet = new T.Group();
   const ambient = new T.HemisphereLight('#e8e4dc', '#536378', 1.95);
   ambient.layers.enable(broadcastLayer);
   scene.add(space, stageSet, ambient);
   const wash = new T.DirectionalLight('#ffddbe', 2.7);
-  wash.position.set(-9, 14.5, 4);
+  wash.position.set(-9*planScale, 17.2, 4*planScale);
   const sideWash = new T.DirectionalLight('#a6d8ff', 1.7);
-  sideWash.position.set(8, 11, -12);
+  sideWash.position.set(8*planScale, 13.9, -12*planScale);
   wash.layers.enable(broadcastLayer);
   sideWash.layers.enable(broadcastLayer);
   scene.add(wash, sideWash);
@@ -268,14 +268,14 @@ export function createVenue(scene, model, navigation) {
   outline(perimeter, hall.height - .52, .095, .115, brass);
   outline(perimeter, .22, .032, .095, brass);
   outline(perimeter, hall.height - 2.7, .12, .23, black);
-  for (const z of [-13, -6, 1, 8, 15, 21]) {
+  for (const z of [-13, -6, 1, 8, 15, 21].map((depth)=>depth*planScale)) {
     const extent = model.widthAt(z) - .4;
     add({ x: 0, y: hall.height - .37, z, w: extent * 2, h: .37, d: .39 }, black);
     add({ x: 0, y: hall.height - .58, z, w: extent * 1.78, h: .025, d: .055 }, new T.MeshBasicMaterial({ color: '#9aadbd', toneMapped: false }));
   }
   for (const [i, [x, z]] of footprint.entries()) {
     if (i % 3) continue;
-    add({ x: x * .995, y: hall.height * .5, z, w: .21, h: hall.height, d: .27, yaw: Math.atan2(x, z - 2) }, black);
+    add({ x: x * .995, y: hall.height * .5, z, w: .21, h: hall.height, d: .27, yaw: Math.atan2(x, z - 2*planScale) }, black);
   }
   for (const edge of Object.values(stageEdges)) {
     outline(edge, stage.height - .09, .20, .16, black);
@@ -314,8 +314,8 @@ export function createVenue(scene, model, navigation) {
     const [a, b, c, d] = sidewalk.poly;
     for (const side of [[a,d], [b,c]]) {
       const x = side[0][0];
-      if (Math.abs(x) < 16.9 && Math.min(side[0][1], side[1][1]) < 0 && Math.max(side[0][1], side[1][1]) > 0) {
-        guard([side[0], [x, 5.95]], lounge.level, 1.03);
+      if (Math.abs(x) < 16.9*planScale && Math.min(side[0][1], side[1][1]) < 0 && Math.max(side[0][1], side[1][1]) > 0) {
+        guard([side[0], [x, 5.95*planScale]], lounge.level, 1.03);
       }
     }
   }
@@ -364,17 +364,18 @@ export function createVenue(scene, model, navigation) {
   boxBatch(space, glasses, glass, round);
   boxBatch(space, drinks, new T.MeshStandardMaterial({ color: '#e2a160', emissive: '#2b1810', roughness: .37 }), round);
   mergePlates(space, [{ poly: service, y: lounge.level + 1.08, depth: 1.08 }], oak);
-  add({ x: 0, y: lounge.level + 1.12, z: 24.9, w: 6.4, h: .08, d: 1.12 }, copper);
-  for (let i = 0; i < 13; i++) {
-    const x = (i - 6) * .39;
-    add({x,y:lounge.level+1.28,z:25.13,w:.11,h:.28,d:.11}, i % 2 ? brass : steel);
+  const barDepth = (service[0][1]+service[2][1])/2;
+  add({ x: 0, y: lounge.level + 1.12, z: barDepth, w: 6.4*planScale, h: .08, d: 1.12*planScale }, copper);
+  for (let i = 0; i < 19; i++) {
+    const x = (i - 9) * .39;
+    add({x,y:lounge.level+1.28,z:barDepth+.23,w:.11,h:.28,d:.11}, i % 2 ? brass : steel);
   }
   for (const signSide of [-1, 1]) {
-    sign(space, '층간 계단', signSide * 15.45, 2.43, .03, 1.6, Math.PI, 'STAIRS  1F · 2F · 3F');
-    sign(space, '파티 라운지', signSide * 15.92, lounge.level + 2.04, 6.5, 1.9, Math.PI, '3F    LOUNGE');
+    sign(space, '층간 계단', signSide * 15.45*planScale, 2.43, .03, 1.9, Math.PI, 'STAIRS  1F · 2F · 3F');
+    sign(space, '파티 라운지', signSide * 15.92*planScale, lounge.level + 2.04, 6.5*planScale, 2.2, Math.PI, '3F    LOUNGE');
   }
-  sign(space, '라운지 바', 0, lounge.level + 2.5, 25.14, 3.2, Math.PI, 'FOOD  ·  DRINKS');
-  sign(space, '뒤 스탠딩', -13, 2.85, -13, 2.1, -.44, '1F    REAR STANDING');
+  sign(space, '라운지 바', 0, lounge.level + 2.5, barDepth+.24, 3.8, Math.PI, 'FOOD  ·  DRINKS');
+  sign(space, '뒤 스탠딩', -13*planScale, 2.85, -13*planScale, 2.25, -.44, '1F    REAR STANDING');
 
   // Flown PA, deck monitors and a lit truss frame keep the center stage clear.
   const scenic = new Map();
@@ -383,7 +384,7 @@ export function createVenue(scene, model, navigation) {
     scenic.get(material).push(crate);
   };
   const speakerDrivers = [];
-  for (const speaker of speakerLayout(stage.height)) {
+  for (const speaker of speakerLayout(model)) {
     const { role, x, y, z, aim } = speaker;
     const yaw = Math.atan2(aim[0], aim[2]);
     const count = role === 'main' ? 6 : role === 'rear' ? 3 : 1;
@@ -403,17 +404,17 @@ export function createVenue(scene, model, navigation) {
     }
   }
   boxBatch(space,speakerDrivers,black,new T.CylinderGeometry(.5,.5,1,18).rotateX(Math.PI/2));
-  for (const side of [-1, 1]) stageAdd({ x: side * 11, y: 8.5, z: -7, w: .36, h: 14, d: .36 }, steel);
+  for (const side of [-1, 1]) stageAdd({ x: side * 11*planScale, y: 8.7, z: -7*planScale, w: .36, h: 14.4, d: .36 }, steel);
   for (const x of [-4.8, -2.2, .2, 2.55, 4.8]) {
-    stageAdd({x,y:stage.height+.23,z:-5.83,w:.76,h:.39,d:.54}, black);
-    stageAdd({x,y:stage.height+.23,z:-5.54,w:.53,h:.22,d:.054}, steel);
+    stageAdd({x:x*planScale,y:stage.height+.23,z:-5.83*planScale,w:.76,h:.39,d:.54}, black);
+    stageAdd({x:x*planScale,y:stage.height+.23,z:-5.83*planScale+.29,w:.53,h:.22,d:.054}, steel);
   }
-  for (const z of [-5.92, -10.3]) {
-    stageAdd({ x:0,y:10.93,z,w:22.6,h:.16,d:.24 }, steel);
-    stageAdd({ x:0,y:10.55,z,w:22.6,h:.16,d:.16 }, steel);
-    for (let i = 0; i < 24; i++) {
-      const x = -11.1 + i * .96;
-      stageAdd({x,y:10.74,z,w:.086,h:.49,d:.21}, steel);
+  for (const z of [-5.92, -10.3].map((depth)=>depth*planScale)) {
+    stageAdd({ x:0,y:12.55,z,w:22.6*planScale,h:.16,d:.24 }, steel);
+    stageAdd({ x:0,y:12.17,z,w:22.6*planScale,h:.16,d:.16 }, steel);
+    const trussLength=22.2*planScale;
+    for (let x=-trussLength/2; x<=trussLength/2; x+=.96) {
+      stageAdd({x,y:12.36,z,w:.086,h:.49,d:.21}, steel);
     }
   }
   for (const [material, entries] of scenic) boxBatch(stageSet, entries, material);
@@ -434,12 +435,12 @@ export function createVenue(scene, model, navigation) {
   const lightHousings = matte('#212630', .45, .4);
   const beams = [];
   const beamColors = ['#eab379','#60a9da','#f2a0c7','#70dadc','#fac988','#676af4'];
-  const beamGeometry = new T.ConeGeometry(1.58, 8.7, 18, 1, true);
-  beamGeometry.translate(0, -4.35, 0);
+  const beamGeometry = new T.ConeGeometry(2, 10.8, 18, 1, true);
+  beamGeometry.translate(0, -5.4, 0);
   for (const [i, color] of beamColors.entries()) {
     const mount = new T.Group();
-    const x = (i - 2.5) * 2.7;
-    mount.position.set(x, 10.40, i % 2 ? -10.1 : -6.13);
+    const x = (i - 2.5) * 2.7 * planScale;
+    mount.position.set(x, 12.02, (i % 2 ? -10.1 : -6.13)*planScale);
     const housing = new T.Mesh(new T.CylinderGeometry(.215, .28, .41, 14), lightHousings);
     mount.add(housing);
     const lamp = new T.Mesh(new T.CircleGeometry(.20, 20), new T.MeshBasicMaterial({ color, toneMapped: false, side: T.DoubleSide }));
@@ -448,7 +449,7 @@ export function createVenue(scene, model, navigation) {
     mount.add(lamp);
     const beamMaterial = new T.ShaderMaterial({
       uniforms: { tint: { value: new T.Color(color) }, strength: { value: .12 } },
-      vertexShader: 'varying float depthAlong; void main(){depthAlong=-position.y/8.7; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      vertexShader: 'varying float depthAlong; void main(){depthAlong=-position.y/10.8; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
       fragmentShader: 'uniform vec3 tint; uniform float strength; varying float depthAlong; void main(){gl_FragColor=vec4(tint,strength*pow(max(0.0,1.0-depthAlong),1.9));}',
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
     });
