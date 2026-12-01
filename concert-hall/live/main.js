@@ -196,20 +196,6 @@ function setup(){
   $('crowd-toggle').addEventListener('click',()=>action('crowd'));
   $('audio-toggle').addEventListener('click',()=>action('mute'));
   $('resume-audio').addEventListener('click',()=>sound.retry());
-  $('load-audio').addEventListener('click',()=>{
-    void sound.unlock().catch(()=>{});
-    $('audio-file').click();
-  });
-  $('audio-file').addEventListener('change',async ()=>{
-    const file=$('audio-file').files[0];
-    if(!file) return;
-    try {
-      await sound.load(file);
-    } catch(error){
-      audioStatus('이 파일은 브라우저에서 열 수 없습니다.', audioBlocked ? 'blocked' : 'error');
-      console.error(error);
-    } finally { $('audio-file').value=''; }
-  });
   function canWalk(){ return exploring&&!guide.open&&!xrSession; }
   window.addEventListener('keydown',(event)=>{
     if(event.code==='KeyM'&&exploring&&!xrSession){

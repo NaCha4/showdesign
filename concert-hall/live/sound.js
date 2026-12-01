@@ -102,7 +102,7 @@ async function houseMusic() {
 
 export function createSound(model, status) {
   const speakers=speakerLayout(model.stage.height);
-  let context, input, master, running, builtin, fileBuffer, fileName, version=0;
+  let context, input, master, running, builtin, version=0;
   let enabled=false, muted=false;
 
   function initialize() {
@@ -168,7 +168,6 @@ export function createSound(model, status) {
   }
 
   function prepare(){
-    if(fileBuffer) return Promise.resolve(fileBuffer);
     builtin ??= houseMusic().catch((error)=>{builtin=null;throw error;});
     return builtin;
   }
@@ -184,7 +183,7 @@ export function createSound(model, status) {
     const token=++version;
     stopSource();
     if (!enabled) {
-      status(fileName ? '선택한 음원 · '+fileName : '', 'idle');
+      status('', 'idle');
       return;
     }
     status('공연 음원을 준비하는 중입니다.', 'loading');
@@ -204,7 +203,7 @@ export function createSound(model, status) {
       running.loop=true;
       running.connect(input);
       running.start();
-      status(fileName ? '재생 중 · '+fileName : '기본 연주곡 재생 중', 'playing');
+      status('기본 연주곡 재생 중', 'playing');
     } catch (error) {
       if(token===version) status('음원을 재생할 수 없습니다. 소리 켜기를 눌러 다시 시도해주세요.', 'blocked');
       console.error(error);
@@ -215,14 +214,6 @@ export function createSound(model, status) {
     unlock,
     prepare,
     retry() { if(enabled) void update(); },
-    async load(file) {
-      if (!initialize()) throw new Error('Web Audio unavailable');
-      const decoded=await context.decodeAudioData(await file.arrayBuffer());
-      fileBuffer=decoded;
-      fileName=file.name;
-      if(enabled) void update();
-      else status('선택한 음원 · '+fileName, 'idle');
-    },
     setPlaying(active) {
       if(active===enabled) return;
       enabled=active;
