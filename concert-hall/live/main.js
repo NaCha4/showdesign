@@ -1,9 +1,9 @@
 import * as T from '../../vendor/three/three.module.js';
-import { createNavigation } from './navigation.js';
-import { broadcastLayer, createVenue } from './venue.js';
-import { createBand, createCrowd } from './people.js';
-import { createSound } from './sound.js';
-import { createXRPanel } from './xr-panel.js';
+import { createNavigation } from './navigation.js?v=arena-881';
+import { broadcastLayer, createVenue } from './venue.js?v=arena-881';
+import { createBand, createCrowd } from './people.js?v=arena-881';
+import { createSound } from './sound.js?v=arena-881';
+import { createXRPanel } from './xr-panel.js?v=arena-881';
 
 const $ = (id) => document.getElementById(id);
 const canvas=$('world');

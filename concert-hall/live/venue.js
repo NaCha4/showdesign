@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three/three.module.js';
-import { speakerLayout } from './sound.js';
+import { speakerLayout } from './sound.js?v=arena-881';
 
 export const broadcastLayer = 3;
 

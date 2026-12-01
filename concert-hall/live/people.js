@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three/three.module.js';
-import { broadcastLayer } from './venue.js';
-import { inside, edgeDistance } from './navigation.js';
+import { broadcastLayer } from './venue.js?v=arena-881';
+import { inside, edgeDistance } from './navigation.js?v=arena-881';
 
 const PALETTES = {
   skin: ['#e1ab91', '#b77855', '#965838', '#d39b6e', '#f0c3a2', '#693b2e', '#c78b74'],
