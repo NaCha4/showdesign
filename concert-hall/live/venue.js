@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three/three.module.js';
-import { speakerLayout } from './sound.js?v=lounge-seating';
-import { createMarket } from './market.js?v=lounge-seating';
+import { speakerLayout } from './sound.js?v=concert-audio';
+import { createMarket } from './market.js?v=concert-show';
+import { createShowLighting } from './lighting.js?v=concert-show';
 
 export const broadcastLayer = 3;
 
@@ -216,6 +217,8 @@ function performanceDisplay(idle, { width, height, rear = false, paletteShift = 
       feed: { value: idle }, live: { value: 0 }, time: { value: 0 },
       imageWidth: { value: imageWidth }, panels: { value: rear ? 3 : 1 }, paletteShift: { value: paletteShift },
       contentHeight: { value: contentHeight },
+      colorA: { value: new T.Color('#359bbd') }, colorB: { value: new T.Color('#e28d48') },
+      energy: { value: 0 }, pulse: { value: 0 }, beat: { value: 0 },
     },
     side: rear ? T.BackSide : T.DoubleSide,
     toneMapped: false,
@@ -230,6 +233,8 @@ function performanceDisplay(idle, { width, height, rear = false, paletteShift = 
       varying vec2 vUv;
       uniform sampler2D feed;
       uniform float live, time, imageWidth, panels, paletteShift, contentHeight;
+      uniform vec3 colorA, colorB;
+      uniform float energy, pulse, beat;
 
       void main() {
         float zone = vUv.x < .3175 ? .135 : (vUv.x > .6825 ? .865 : .5);
@@ -237,8 +242,8 @@ function performanceDisplay(idle, { width, height, rear = false, paletteShift = 
         vec2 crop = vec2((vUv.x - panel) / imageWidth, (vUv.y - contentHeight) / .86);
         float frame = max(abs(crop.x), abs(crop.y));
         float phase = time * .27 + paletteShift;
-        vec3 cool = vec3(.017, .23, .34);
-        vec3 warm = vec3(.65, .28, .066);
+        vec3 cool = colorA * .46;
+        vec3 warm = colorB * .52;
         vec3 color = vec3(.006, .019, .042);
         for (int i = 0; i < 5; i++) {
           float band = float(i);
@@ -246,11 +251,13 @@ function performanceDisplay(idle, { width, height, rear = false, paletteShift = 
             + cos(vUv.x * 16.0 - phase * .6) * .052;
           float separation = abs(vUv.y - crest - (band - 2.0) * .085);
           vec3 tint = mix(cool, warm, .50 + .46 * cos(vUv.x * 6.0 + phase + band * .91));
-          color += tint * (exp(-45.0 * separation) * .17 + exp(-8.0 * separation) * .27) * (.64 + live * .36);
+          color += tint * (exp(-45.0 * separation) * .27 + exp(-8.0 * separation) * .33) * (.64 + live * .36 + energy * .32);
         }
+        float ribbons = pow(max(0., cos(vUv.x * 56. - beat * .39 + sin(vUv.y * 8. + phase))), 20.);
+        color += mix(colorA,colorB,vUv.y) * ribbons * energy * (.06 + pulse * .035);
         color *= .55 + .45 * sin(3.14159 * vUv.y);
         float border = (1.0 - smoothstep(.500, .513, frame)) * smoothstep(.492, .501, frame);
-        color += vec3(.78, .38, .12) * border;
+        color += mix(colorA,colorB,.5) * border;
         vec3 image = texture2D(feed, clamp(crop + .5, 0.0, 1.0)).rgb;
         color = mix(color, image, 1.0 - smoothstep(.484, .50, frame));
         gl_FragColor = vec4(color, 1.0);
@@ -307,7 +314,9 @@ export function createVenue(scene, model, navigation) {
   mergePlates(stageSet, [{ poly: stageOutline, y: stage.height, depth: stage.height }], oak);
   const deckShape = new T.Shape(stageOutline.map(([x, z]) => new T.Vector2(x, -z)));
   const deckLighting = new T.ShaderMaterial({
-    uniforms: { time: { value: 0 }, show: { value: 0 } },
+    uniforms: { time: { value: 0 }, show: { value: 0 },
+      colorA: { value: new T.Color('#edb87c') }, colorB: { value: new T.Color('#6fc9ed') },
+      energy: { value: 0 }, pulse: { value: 0 } },
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
@@ -321,6 +330,8 @@ export function createVenue(scene, model, navigation) {
     fragmentShader: `
       varying vec2 deck;
       uniform float time, show;
+      uniform vec3 colorA, colorB;
+      uniform float energy, pulse;
       void main() {
         float drift = sin(time * .44) * 4.0 * show;
         vec2 middleSpot = (deck - vec2(drift, -19.5)) / vec2(9.0, 4.6);
@@ -329,9 +340,8 @@ export function createVenue(scene, model, navigation) {
         float center = exp(-dot(middleSpot, middleSpot));
         float left = exp(-dot(leftSpot, leftSpot));
         float right = exp(-dot(rightSpot, rightSpot));
-        vec3 light = vec3(.93, .49, .20) * center
-          + vec3(.14, .47, .88) * left + vec3(.33, .64, .81) * right;
-        gl_FragColor = vec4(light, .16 + show * .20);
+        vec3 light = colorA * center + colorB * left + mix(colorA,colorB,.55) * right;
+        gl_FragColor = vec4(light, .14 + show * (.16 + energy * .18 + pulse * .035));
         #include <colorspace_fragment>
       }
     `,
@@ -603,54 +613,8 @@ export function createVenue(scene, model, navigation) {
   backdrop.layers.set(broadcastLayer);
   scene.add(backdrop);
 
-  const lightHousings = matte('#212630', .45, .4);
-  const beams = [];
-  const beamColors = ['#eab379','#60a9da','#f2a0c7','#70dadc','#fac988','#676af4'];
-  const beamLength = lightingTrim - stage.height;
-  const beamGeometry = new T.ConeGeometry(3.2, beamLength, 20, 1, true);
-  beamGeometry.translate(0, -beamLength / 2, 0);
-  for (const [i, color] of beamColors.entries()) {
-    const mount = new T.Group();
-    const x = (i - 2.5) * 2.7 * planScale;
-    mount.position.set(x, lightingTrim - .35, (i % 2 ? -10.1 : -6.13)*planScale);
-    const housing = new T.Mesh(new T.CylinderGeometry(.215, .28, .41, 14), lightHousings);
-    mount.add(housing);
-    const lamp = new T.Mesh(new T.CircleGeometry(.20, 20), new T.MeshBasicMaterial({ color, toneMapped: false, side: T.DoubleSide }));
-    lamp.rotation.x = Math.PI / 2;
-    lamp.position.y = -.219;
-    mount.add(lamp);
-    const beamMaterial = new T.ShaderMaterial({
-      uniforms: { tint: { value: new T.Color(color) }, strength: { value: .12 }, beamDepth: { value: beamLength } },
-      vertexShader: `
-        varying float depthAlong;
-        varying vec3 beamNormal, towardViewer;
-        uniform float beamDepth;
-        void main() {
-          vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
-          depthAlong = -position.y / beamDepth;
-          beamNormal = normalMatrix * normal;
-          towardViewer = -viewPosition.xyz;
-          gl_Position = projectionMatrix * viewPosition;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 tint;
-        uniform float strength;
-        varying float depthAlong;
-        varying vec3 beamNormal, towardViewer;
-        void main() {
-          float edge = abs(dot(normalize(beamNormal), normalize(towardViewer)));
-          float opacity = strength * smoothstep(.08, .72, edge) * pow(max(0.0, 1.0 - depthAlong), 1.24);
-          gl_FragColor = vec4(tint, opacity);
-        }
-      `,
-      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    });
-    mount.add(new T.Mesh(beamGeometry, beamMaterial));
-    mount.rotation.z = -.29 + i * .116;
-    space.add(mount);
-    beams.push({ mount, beamMaterial });
-  }
+  const showLighting = createShowLighting(scene, model, broadcastLayer);
+  const cueA = new T.Color(), cueB = new T.Color(), nextColor = new T.Color();
   return {
     showMarket(visible) { market.visible = visible; },
     setFeed(active, mainFeed) {
@@ -659,19 +623,34 @@ export function createVenue(scene, model, navigation) {
         display.uniforms.live.value = Number(active);
       }
     },
-    animate(time, playing) {
-      for (const display of displays) display.uniforms.time.value = playing ? time : 0;
-      deckLighting.uniforms.time.value = time;
+    animate(score) {
+      const {playing, energy, pulse, time, motion} = score;
+      cueA.set(score.previousA).lerp(nextColor.set(score.colorA),score.mix);
+      cueB.set(score.previousB).lerp(nextColor.set(score.colorB),score.mix);
+      for (const display of displays) {
+        display.uniforms.time.value = playing ? time * motion : 0;
+        display.uniforms.colorA.value.copy(cueA);
+        display.uniforms.colorB.value.copy(cueB);
+        display.uniforms.energy.value = energy;
+        display.uniforms.pulse.value = pulse;
+        display.uniforms.beat.value = score.beat * motion;
+      }
+      deckLighting.uniforms.time.value = time * motion;
       deckLighting.uniforms.show.value = Number(playing);
+      deckLighting.uniforms.colorA.value.copy(cueA);
+      deckLighting.uniforms.colorB.value.copy(cueB);
+      deckLighting.uniforms.energy.value = energy;
+      deckLighting.uniforms.pulse.value = pulse;
+      ambient.intensity = playing ? .65 + energy * .20 : 2.0;
+      wash.intensity = playing ? 1.25 + energy * .75 + pulse * .12 : 2.3;
+      sideWash.intensity = playing ? .85 + energy * .9 : 1.9;
+      wash.color.set(playing ? 0xffe5ce : 0xffdfbc);
+      sideWash.color.copy(playing ? cueB : nextColor.set(0x87cfff));
       for (const [index, material] of crownLights.entries()) {
-        const glow = playing ? .81 + .17 * Math.sin(time * .6 + index * 1.2) : .72;
-        material.color.copy(crownColor[index]).multiplyScalar(glow);
+        const glow = playing ? .50 + energy * .34 + pulse * .10 : .72;
+        material.color.copy(playing ? (index%2 ? cueA : cueB) : crownColor[index]).multiplyScalar(glow);
       }
-      for (const [i, {mount, beamMaterial}] of beams.entries()) {
-        mount.rotation.z = -.29 + i * .116 + (playing ? Math.sin(time * .8 + i * 1.84) * .19 : 0);
-        mount.rotation.x = .16 + (playing ? Math.sin(time * .69 - i * .61) * .23 : 0);
-        beamMaterial.uniforms.strength.value = playing ? .20 + Math.sin(time * 5.3 + i) * .057 : .063;
-      }
+      showLighting.update(score);
     },
   };
 }

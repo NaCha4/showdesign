@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three/three.module.js';
-import { broadcastLayer } from './venue.js?v=lounge-seating';
-import { performanceBpm } from './sound.js?v=lounge-seating';
+import { broadcastLayer } from './venue.js?v=lounge-show';
+import { performanceBpm } from './performance.js?v=concert-show';
 
 const PALETTES = {
   skin: ['#e1ab91', '#b77855', '#965838', '#d39b6e', '#f0c3a2', '#693b2e', '#c78b74'],
@@ -420,26 +420,6 @@ export function createLoungeGuests(scene, { lounge, market, tables, railGuests, 
     }
   };
 }
-
-export function createCrowd(scene, model) {
-  const random = rng(8308);
-  const people = [];
-  for(const [name, slots] of Object.entries(model.standingSlots)){
-    for(const [x,z] of slots){
-      if(random()>.68) continue;
-      const px=x+(random()-.5)*.44, pz=z+(random()-.5)*.44;
-      const target=name==='rear'?model.rearViewAt(px,pz).target:{ x:0, y:model.stage.front };
-      const face=Math.atan2(target.x-px,target.y-pz);
-      people.push(audiencePerson(random,px,0,pz,face+(random()-.5)*.26,false));
-    }
-  }
-  for(const row of model.rows) for(const seat of row.seats) {
-    if(random()>.72) continue;
-    people.push(audiencePerson(random,seat.x,seat.height,seat.y,seat.angle+Math.PI,true));
-  }
-  return createAudiencePopulation(scene, people, 'Audience');
-}
-
 function createAudiencePopulation(scene, people, name) {
   const group = new T.Group();
   group.name = name;
