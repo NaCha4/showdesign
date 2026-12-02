@@ -21,7 +21,7 @@ export function edgeDistance(x, z, polygon, closed = true) {
 }
 
 export function createNavigation(model) {
-  const { standing, stageOutline, footprint, lounge, loungeOutline, tables, market,
+  const { standing, stageOutline, footprint, lounge, loungeOutline, tables, railGuests, market,
     audience, audienceEntry, audienceApron, rows, sightlines } = model;
   const surfaces = [];
   const landings = [];
@@ -64,6 +64,7 @@ export function createNavigation(model) {
     if (Math.abs(height - lounge.level) > .38 || !inside(x, z, loungeOutline)) return false;
     return tables.some((table) => Math.hypot(x - table.x, z - table.y) < table.diameter / 2 + radius ||
       table.stools.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < .27 + radius)) ||
+      railGuests.some((guest) => Math.hypot(x - guest.x, z - guest.z) < .24 + radius) ||
       market.some(({outline}) => inside(x, z, outline) || edgeDistance(x, z, outline) < radius);
   }
 
@@ -109,8 +110,7 @@ export function createNavigation(model) {
     rearStop('rear', '무대 뒤 중앙 (B)', sightlines.rear),
     seatStop(rows[0], '2층 앞열 (C)', 'seats'),
     seatStop(rows.at(-1), '2층 뒷열 (D)', 'seats-back'),
-    { id: 'lounge', label: '3층 파티 라운지 (E)', x: 0, z: lounge.railY(0) + 1.12, y: lounge.level, yaw: 0 },
-    { id: 'market', label: '푸드마켓·바', x: 1.9, z: 44, y: lounge.level, yaw: Math.PI },
+    { id: 'lounge', label: '3층 파티 라운지 (E)', x: .6, z: 41.7, y: lounge.level, yaw: 0, pitch: -.065 },
   ];
   for (const point of stops) point.y = floorAt(point.x, point.z, point.y) ?? point.y;
   return { floorAt, step, landings, stairs, stops, standing };

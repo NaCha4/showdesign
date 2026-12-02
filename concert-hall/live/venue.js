@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three/three.module.js';
-import { speakerLayout } from './sound.js?v=arena-lounge';
-import { createMarket } from './market.js?v=arena-lounge';
+import { speakerLayout } from './sound.js?v=lounge-seating';
+import { createMarket } from './market.js?v=lounge-seating';
 
 export const broadcastLayer = 3;
 

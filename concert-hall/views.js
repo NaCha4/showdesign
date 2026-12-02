@@ -2,7 +2,7 @@ const concertViews = (() => {
   const {
     planScale, hall, stage, focus, audience, lounge, colors, footprint, rectangle, stageOutline, stageEdges, standing,
     standingSection, rows, audienceFront, audienceGuard, audienceEntry, audienceApron, audienceAisles, loungeOutline,
-    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, market, screens, sightlines,
+    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, railGuests, market, screens, sightlines,
   } = concertModel;
   const paper = '#071727';
   const outline = '#7098b9';
@@ -179,6 +179,7 @@ const concertViews = (() => {
     polygon(viewingStrip, { fill: '#f4c98e40' });
     polygon(railPoints, { color: colors.lounge, weight: 2.3, close: false });
     polygon(viewingEdge, { color: colors.lounge + 'a9', dash: [3, 4], close: false });
+    for (const {x,z} of railGuests) circle([x,z], .25, { fill: '#f5eed8' });
     polygon(partyRoute, { color: '#c2976780', weight: lounge.partyAisle * scale });
     polygon(partyRoute, { color: '#ffe0afbc', weight: 1.15, dash: [4, 4] });
     polygon(partyCrossRoute, { color: '#c2976780', weight: lounge.crossAisle * scale, close: false });

@@ -1,7 +1,6 @@
 import * as T from '../../vendor/three/three.module.js';
-import { broadcastLayer } from './venue.js?v=arena-lounge';
-import { inside, edgeDistance } from './navigation.js?v=arena-lounge';
-import { performanceBpm } from './sound.js?v=arena-lounge';
+import { broadcastLayer } from './venue.js?v=lounge-seating';
+import { performanceBpm } from './sound.js?v=lounge-seating';
 
 const PALETTES = {
   skin: ['#e1ab91', '#b77855', '#965838', '#d39b6e', '#f0c3a2', '#693b2e', '#c78b74'],
@@ -332,24 +331,45 @@ const crowdParts = [
   ['shoe',.108,.063,.042,.070,.055,.129,0],
 ];
 
-const loungeGuestTables = [0, 1, 3, 4, 9, 12];
+function audiencePerson(random, x, y, z, rotation, seated, lookDown = 0) {
+  const pick = (list) => new T.Color(list[Math.floor(random()*list.length)]);
+  return {x,y,z,rotation,seated,lookDown,scale:.88+random()*.22,width:.88+random()*.26,phase:random()*Math.PI*2,
+    cloth:pick(PALETTES.fabric),pants:pick(PALETTES.pants),hair:pick(PALETTES.hair),skin:pick(PALETTES.skin),shoe:new T.Color('#231f26')};
+}
 
-export function createLoungeGuests(scene, { lounge, market, tables }) {
+export function createLoungeGuests(scene, { lounge, market, tables, railGuests, focus }) {
   const group = new T.Group();
   group.name = 'Lounge staff and guests';
   scene.add(group);
+  const random = rng(68314);
+  const diners = [];
+  const spectators = [];
   const specs = [
     ...market.map((shop) => ({ x: shop.x + shop.width * .16, z: shop.front + 1.14, yaw: Math.PI, type: 'staff' })),
     ...market.map((shop) => ({ x: shop.x + shop.width * .26, z: shop.front - .87, yaw: 0, type: 'order' })),
-    ...loungeGuestTables.map((index) => {
-      const table = tables[index];
-      const [x, z] = table.stools[index % 2];
-      return { x, z, yaw: Math.atan2(table.x - x, table.y - z), type: index % 3 ? 'drink' : 'eat', sitting: true };
-    }),
   ];
+  for (const [index, table] of tables.entries()) {
+    for (const [seat, [x, z]] of table.stools.entries()) {
+      if (seat !== index % 2 && index % 4 === 1) continue;
+      const yaw = Math.atan2(table.x - x, table.y - z);
+      if (index % 3 === 0 && seat === index % 2) {
+        specs.push({ x, z, yaw, type: index % 2 ? 'eat' : 'drink', sitting: true });
+      } else {
+        diners.push(audiencePerson(random, x, lounge.level + .12, z, yaw, true));
+      }
+    }
+  }
+  for (const [index, {x, z}] of railGuests.entries()) {
+    const yaw = Math.atan2(-x, focus.y - z);
+    const pitch = Math.atan2(lounge.level + 1.55 - focus.height, Math.hypot(x, focus.y - z)) * .78;
+    if (index < 4) specs.push({ x, z, yaw, pitch, type: 'rail' });
+    else spectators.push(audiencePerson(random, x, lounge.level, z, yaw, false, pitch));
+  }
+  const diningCrowd = createAudiencePopulation(scene, diners, 'Lounge diners');
+  const railCrowd = createAudiencePopulation(scene, spectators, 'Lounge rail spectators');
   const paperCup = new T.CylinderGeometry(.059,.044,.15,10);
   const snack = new T.CylinderGeometry(.068,.063,.078,10);
-  const actors = specs.map(({x,z,yaw,type,sitting}, index) => {
+  const actors = specs.map(({x,z,yaw,pitch,type,sitting}, index) => {
     const scale = .88 + index % 4 * .047;
     const artist = createArtist({
       skin: PALETTES.skin[index % PALETTES.skin.length], hair: PALETTES.hair[(index * 3) % PALETTES.hair.length],
@@ -360,18 +380,31 @@ export function createLoungeGuests(scene, { lounge, market, tables }) {
     artist.root.rotation.y = yaw;
     group.add(artist.root);
     if(type==='staff') mesh(artist.body,box,mat('#c78f60'),[0,1.096,.095],[.25,.29,.021]);
-    const held = type==='order' ? null : mesh(artist.body,type==='eat' ? snack : paperCup,
+    const held = type==='order' || type==='rail' ? null : mesh(artist.body,type==='eat' ? snack : paperCup,
       mat(type==='eat' ? '#cf9957' : ['#d7b590','#838d83','#da9e96'][index%3]),[0,0,0]);
     batchFixedParts(artist.root,new Set([...artist.limbs, ...(held ? [held] : [])]));
-    return {artist,held,type,yaw,sitting,phase:index*1.58};
+    return {artist,held,type,yaw,pitch,sitting,phase:index*1.58};
   });
   let prior = -1;
-  return function animateLounge(time, visible, stationary) {
+  return function animateLounge(time, visible, stationary, eye) {
     group.visible = visible;
+    diningCrowd.group.visible = visible;
+    railCrowd.group.visible = true;
+    if (visible) diningCrowd.animate(time, eye, stationary);
+    railCrowd.animate(time, visible ? eye : undefined, stationary);
     if (!visible || time-prior < .055) return;
     prior = time;
-    for (const {artist,held,type,yaw,sitting,phase} of actors) {
+    for (const {artist,held,type,yaw,pitch,sitting,phase} of actors) {
       const t = stationary ? phase : time + phase;
+      if (type === 'rail') {
+        const lean = .028 * Math.sin(t * .69);
+        artist.body.rotation.x = .055 + lean;
+        artist.head.rotation.x = pitch + lean;
+        artist.head.rotation.y = Math.sin(t * .58) * .13;
+        artist.pose(0,[-.23,1.07,.19],[-.19,1.11,.43]);
+        artist.pose(1,[.23,1.08,.19],[.19,1.12,.44]);
+        continue;
+      }
       const reach = type==='staff' || type==='order';
       const gesture = reach ? .5 + .5 * Math.sin(t*1.28) : Math.pow(.5 + .5 * Math.sin(t*.76),8);
       const height = sitting ? .25 : 0;
@@ -390,41 +423,26 @@ export function createLoungeGuests(scene, { lounge, market, tables }) {
 
 export function createCrowd(scene, model) {
   const random = rng(8308);
-  const pick = (list) => new T.Color(list[Math.floor(random()*list.length)]);
   const people = [];
-  function person(x,y,z,rotation,seated) {
-    people.push({x,y,z,rotation,seated,scale:.88+random()*.22,width:.88+random()*.26,phase:random()*Math.PI*2,
-      cloth:pick(PALETTES.fabric),pants:pick(PALETTES.pants),hair:pick(PALETTES.hair),skin:pick(PALETTES.skin),shoe:new T.Color('#231f26')});
-  }
   for(const [name, slots] of Object.entries(model.standingSlots)){
     for(const [x,z] of slots){
       if(random()>.68) continue;
       const px=x+(random()-.5)*.44, pz=z+(random()-.5)*.44;
       const target=name==='rear'?model.rearViewAt(px,pz).target:{ x:0, y:model.stage.front };
       const face=Math.atan2(target.x-px,target.y-pz);
-      person(px,0,pz,face+(random()-.5)*.26,false);
+      people.push(audiencePerson(random,px,0,pz,face+(random()-.5)*.26,false));
     }
   }
   for(const row of model.rows) for(const seat of row.seats) {
     if(random()>.72) continue;
-    person(seat.x,seat.height,seat.y,seat.angle+Math.PI,true);
+    people.push(audiencePerson(random,seat.x,seat.height,seat.y,seat.angle+Math.PI,true));
   }
-  for(const [i,table] of model.tables.entries()){
-    if (loungeGuestTables.includes(i)) continue;
-    const {x,y:z,diameter} = table;
-    const offset=diameter/2+.31;
-    for(let place=0;place<3;place++){
-      const sitting = place < table.stools.length;
-      const [px, pz] = sitting ? table.stools[place] : [x,z+offset];
-      const {lounge,loungeOutline,partyRoute,partyCrossRoute}=model;
-      if(!inside(px,pz,loungeOutline) ||
-        edgeDistance(px,pz,partyRoute)<lounge.partyAisle/2+.24 ||
-        edgeDistance(px,pz,partyCrossRoute,false)<lounge.crossAisle/2+.24) continue;
-      person(px,lounge.level+(sitting?.12:0),pz,Math.atan2(x-px,z-pz),sitting);
-    }
-  }
+  return createAudiencePopulation(scene, people, 'Audience');
+}
+
+function createAudiencePopulation(scene, people, name) {
   const group = new T.Group();
-  group.name = 'Audience';
+  group.name = name;
   scene.add(group);
   const material = new T.MeshStandardMaterial({ color:'#ffffff', roughness:.83 });
   function population(parts, form){
@@ -451,7 +469,7 @@ export function createCrowd(scene, model) {
     const time=stationary?0:now;
     detailed.count=distant.count=0;
     for(const person of people){
-      const {scale,width,phase,seated}=person;
+      const {scale,width,phase,seated,lookDown}=person;
       const lodRadius=person.detail?15.5:13.5;
       person.detail=!!eye && (eye.x-person.x)**2+(eye.y-person.y-1.2)**2+(eye.z-person.z)**2<lodRadius**2;
       const bucket=person.detail?detailed:distant;
@@ -465,12 +483,15 @@ export function createCrowd(scene, model) {
           depth+=part>=13&&part<=14?.142:part>=15?.265:0;
           if(part>=13&&part<=14)stretch*=.64;
         }
+        const head = part >= 3 && part <= 8;
+        if (lookDown && head) depth += .092;
         transform.position.set(x*scale*width+(y>.85?Math.sin(time*1.52+phase)*.028:0),height*scale,depth*scale);
         transform.position.applyQuaternion(rootRotation);
         transform.position.x+=person.x;
         transform.position.y+=person.y;
         transform.position.z+=person.z;
-        transform.rotation.set(part>=13&&part<=14&&seated?-.23:0,0,lean);
+        const tilt = lookDown && head ? lookDown : part>=13&&part<=14&&seated ? -.23 : 0;
+        transform.rotation.set(tilt,0,lean);
         transform.quaternion.premultiply(rootRotation);
         transform.scale.set(w*scale*width,stretch*scale,d*scale);
         transform.updateMatrix();

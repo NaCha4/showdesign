@@ -1,11 +1,11 @@
 import * as T from '../../vendor/three/three.module.js';
-import { createNavigation } from './navigation.js?v=arena-lounge';
-import { broadcastLayer, createVenue } from './venue.js?v=arena-lounge';
-import { createBand, createCrowd, createLoungeGuests } from './people.js?v=arena-lounge';
-import { createSound, performanceBpm } from './sound.js?v=arena-lounge';
-import { createXRPanel } from './xr-panel.js?v=arena-lounge';
-import { createLoungeOrders } from './lounge-orders.js?v=arena-lounge';
-import { createLoungeServing } from './market.js?v=arena-lounge';
+import { createNavigation } from './navigation.js?v=lounge-seating';
+import { broadcastLayer, createVenue } from './venue.js?v=lounge-seating';
+import { createBand, createCrowd, createLoungeGuests } from './people.js?v=lounge-seating';
+import { createSound, performanceBpm } from './sound.js?v=lounge-seating';
+import { createXRPanel } from './xr-panel.js?v=lounge-seating';
+import { createLoungeOrders } from './lounge-orders.js?v=lounge-seating';
+import { createLoungeServing } from './market.js?v=lounge-seating';
 
 const $ = (id) => document.getElementById(id);
 const canvas=$('world');
@@ -76,7 +76,7 @@ function setup(){
   const keys=new Set();
   const bindings = { ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD' };
   const loungeOrders=createLoungeOrders(model,(shop) => {
-    place({ id:'market', label:`${shop.name} 픽업`, y:model.lounge.level, yaw:Math.PI, pitch:-.13, ...shop.pickup });
+    place({ id:'lounge', label:`${shop.name} 픽업`, y:model.lounge.level, yaw:Math.PI, pitch:-.13, ...shop.pickup });
   },serving);
 
   function resize(){
@@ -166,7 +166,14 @@ function setup(){
 
   function action(id){
     const stop=nav.stops.find((place)=>place.id===id);
-    if(stop){if(!xrSession) desktopExplore(true); place(stop); return;}
+    if(stop){
+      if(!xrSession) {
+        desktopExplore(true);
+        if(stop.id==='lounge') controls(false);
+      }
+      place(stop);
+      return;
+    }
     if(id==='show') setShow(!playing);
     if(id==='crowd'){
       audienceOn=!audienceOn;
@@ -437,7 +444,7 @@ function setup(){
     if(audienceOn) crowd.animate(now,head,reducedMotion.matches);
     const onLounge = rig.position.y > model.lounge.level - 1;
     venue.showMarket(onLounge);
-    animateLounge(now,onLounge,reducedMotion.matches);
+    animateLounge(now,onLounge,reducedMotion.matches,head);
     serving.update(now,onLounge&&exploring&&!xrSession,reducedMotion.matches);
     loungeOrders.update(rig.position,exploring,!!xrSession);
     const elapsed=Math.max(0,now-showStart);

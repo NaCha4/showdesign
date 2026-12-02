@@ -228,20 +228,18 @@ const concertModel = (() => {
   const halfCrossRoute = enlarge([[0, 17.46], [3.7, 17.42], [7.35, 17.12], [10.4, 16.68], [12.7, 16.36], [14.75, 16]]);
   const partyCrossRoute = [...halfCrossRoute.slice(1).reverse().map(([x, y]) => [-x, y]), ...halfCrossRoute];
   const sideTables = [
-    { x: 7.2, y: 38, diameter: 2.06 },
-    { x: 14.6, y: 37.5, diameter: 2 },
-    { x: 21.6, y: 36.7, diameter: 1.95 },
-    { x: 28.6, y: 35.6, diameter: 1.9 },
-    { x: 7.3, y: 49.5, diameter: 2.08 },
-    { x: 14.9, y: 48.9, diameter: 2.02 },
-    { x: 20.4, y: 47.7, diameter: 1.95 },
+    ...[4.7, 9.8, 14.9, 20, 25.1, 30.2].map((x) => ({ x, y: 35.5 - .004 * x ** 2, diameter: 1.83 })),
+    ...[6.6, 12.0, 17.4, 22.8, 28.2].map((x) => ({ x, y: 40 - .004 * x ** 2, diameter: 1.84 })),
+    { x: 4.8, y: 49.8, diameter: 2.16 }, { x: 11, y: 49.2, diameter: 2.05 }, { x: 17.2, y: 48.5, diameter: 1.97 },
   ];
-  const tables = [
-    { x: 0, y: 38.2, diameter: 2.2 }, { x: 0, y: 49.6, diameter: 2.2 },
-    ...sideTables, ...sideTables.map((table) => ({ ...table, x: -table.x })),
-  ].map((table) => ({ ...table,
+  const tables = [...sideTables, ...sideTables.map((table) => ({ ...table, x: -table.x }))].map((table) => ({ ...table,
     stools: [-1, 1].map((side) => [table.x + side * (table.diameter / 2 + .39), table.y + .17]),
   }));
+  const railGuests = [2.9, 6, 9.5, 13.2, 17.2, 21.6, 26.1, 31.5, 35.5].flatMap((distance, index) =>
+    [-1, 1].map((side) => {
+      const x = distance * side;
+      return { x, z: lounge.railY(x) + .62 + ((index + (side + 1) / 2) % 3) * .12 };
+    }));
   const market = [
     { id: 'pizza', name: '화덕 피자', sign: 'FORNO', x: -17.9, y: 59.15, width: 7.2, depth: 2.35, color: '#e39158',
       menu: ['마르게리타', '페퍼로니', '버섯 트러플'] },
@@ -367,7 +365,7 @@ const concertModel = (() => {
   return {
     planScale, hall, crown, stage, focus, audience, lounge, colors, footprint, widthAt, rectangle, stageOutline, stageEdges, stageWalls,
     standing, standingSlots, standingSection, rows, audienceFront, audienceGuard, audienceEntry, audienceApron, audienceAisles, loungeOutline,
-    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, market, screens,
+    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, railGuests, market, screens,
     sightlines, coverage, rearViewAt, clearance, seatCount, capacity, maxAisleRise,
   };
 })();

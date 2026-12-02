@@ -39,7 +39,7 @@ h1 span { color:var(--warm); margin-left:.04em; }
 .destinations header { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding-bottom:.44rem; }
 .destinations h2 { font-size:.9rem; }
 #where { color:var(--muted); font-size:.78rem; }
-.stop-list { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.42rem; min-height:2.8rem; }
+.stop-list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.42rem; min-height:2.8rem; }
 .stop { padding:.65rem .32rem; border:1px solid var(--edge); border-radius:.46rem; background:#19212bec; font-size:.88rem; font-weight:700; }
 .stop:hover,.stop[aria-current="true"] { color:#ffdfb9; border-color:#e9b681; background:#362b28f2; }
 .side { position:absolute; pointer-events:auto; right:var(--page); top:6.05rem; width:min(16.7rem,calc(100vw - 2 * var(--page))); background:#171e27f5; border:1px solid #eac39259; border-radius:.66rem; padding:.7rem; z-index:3; box-shadow:0 14px 38px #0b101559; }
