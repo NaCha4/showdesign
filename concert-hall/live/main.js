@@ -1,9 +1,11 @@
 import * as T from '../../vendor/three/three.module.js';
-import { createNavigation } from './navigation.js?v=arena-crown';
-import { broadcastLayer, createVenue } from './venue.js?v=arena-crown';
-import { createBand, createCrowd } from './people.js?v=arena-crown';
-import { createSound, performanceBpm } from './sound.js?v=arena-crown';
-import { createXRPanel } from './xr-panel.js?v=arena-crown';
+import { createNavigation } from './navigation.js?v=arena-lounge';
+import { broadcastLayer, createVenue } from './venue.js?v=arena-lounge';
+import { createBand, createCrowd, createLoungeGuests } from './people.js?v=arena-lounge';
+import { createSound, performanceBpm } from './sound.js?v=arena-lounge';
+import { createXRPanel } from './xr-panel.js?v=arena-lounge';
+import { createLoungeOrders } from './lounge-orders.js?v=arena-lounge';
+import { createLoungeServing } from './market.js?v=arena-lounge';
 
 const $ = (id) => document.getElementById(id);
 const canvas=$('world');
@@ -35,9 +37,11 @@ function setup(){
   const rig=new T.Group();
   rig.add(camera);
   scene.add(rig);
+  const serving=createLoungeServing(camera);
   const venue=createVenue(scene,model,nav);
   const band=createBand(scene,model);
   const crowd=createCrowd(scene,model);
+  const animateLounge=createLoungeGuests(scene,model);
   const sound=createSound(model,audioStatus);
   const panel=createXRPanel(scene,nav.stops,action);
   const eyeHeight=1.64;
@@ -71,6 +75,9 @@ function setup(){
   let selectedStop=nav.stops[0];
   const keys=new Set();
   const bindings = { ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD' };
+  const loungeOrders=createLoungeOrders(model,(shop) => {
+    place({ id:'market', label:`${shop.name} 픽업`, y:model.lounge.level, yaw:Math.PI, pitch:-.13, ...shop.pickup });
+  },serving);
 
   function resize(){
     if(renderer.xr.isPresenting) return;
@@ -142,6 +149,7 @@ function setup(){
     }
     motion.set(0,0,0);
     panel.close();
+    loungeOrders.update({ x:rig.position.x, y:rig.position.y, z:rig.position.z },exploring,!!xrSession);
     activeUi();
   }
 
@@ -196,7 +204,7 @@ function setup(){
   $('crowd-toggle').addEventListener('click',()=>action('crowd'));
   $('audio-toggle').addEventListener('click',()=>action('mute'));
   $('resume-audio').addEventListener('click',()=>sound.retry());
-  function canWalk(){ return exploring&&!guide.open&&!xrSession; }
+  function canWalk(){ return exploring&&!guide.open&&!loungeOrders.dialog.open&&!xrSession; }
   window.addEventListener('keydown',(event)=>{
     if(event.code==='KeyM'&&exploring&&!xrSession){
       controls($('show-panel').hidden);
@@ -210,6 +218,7 @@ function setup(){
   window.addEventListener('keyup',(event)=>keys.delete(bindings[event.code]??event.code));
   window.addEventListener('blur',()=>keys.clear());
   $('open-guide').addEventListener('click',()=>keys.clear());
+  $('lounge-menu').addEventListener('click',()=>keys.clear());
   document.addEventListener('visibilitychange',()=>keys.clear());
 
   canvas.addEventListener('pointerdown',(event)=>{
@@ -426,6 +435,11 @@ function setup(){
       }
     }
     if(audienceOn) crowd.animate(now,head,reducedMotion.matches);
+    const onLounge = rig.position.y > model.lounge.level - 1;
+    venue.showMarket(onLounge);
+    animateLounge(now,onLounge,reducedMotion.matches);
+    serving.update(now,onLounge&&exploring&&!xrSession,reducedMotion.matches);
+    loungeOrders.update(rig.position,exploring,!!xrSession);
     const elapsed=Math.max(0,now-showStart);
     venue.animate(reducedMotion.matches?0:elapsed,playing);
     if(playing){

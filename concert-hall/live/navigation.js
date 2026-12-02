@@ -21,7 +21,7 @@ export function edgeDistance(x, z, polygon, closed = true) {
 }
 
 export function createNavigation(model) {
-  const { planScale, standing, stageOutline, footprint, lounge, loungeOutline, tables, service,
+  const { standing, stageOutline, footprint, lounge, loungeOutline, tables, market,
     audience, audienceEntry, audienceApron, rows, sightlines } = model;
   const surfaces = [];
   const landings = [];
@@ -62,8 +62,9 @@ export function createNavigation(model) {
       edgeDistance(x, z, stageOutline) < radius ||
       edgeDistance(x, z, model.screens.main.baseOutline, false) < radius;
     if (Math.abs(height - lounge.level) > .38 || !inside(x, z, loungeOutline)) return false;
-    return tables.some((table) => Math.hypot(x - table.x, z - table.y) < table.diameter / 2 + radius) ||
-      inside(x, z, service) || edgeDistance(x, z, service) < radius;
+    return tables.some((table) => Math.hypot(x - table.x, z - table.y) < table.diameter / 2 + radius ||
+      table.stools.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < .27 + radius)) ||
+      market.some(({outline}) => inside(x, z, outline) || edgeDistance(x, z, outline) < radius);
   }
 
   function floorAt(x, z, previous) {
@@ -104,13 +105,12 @@ export function createNavigation(model) {
     };
   }
   const stops = [
-    { id: 'front', label: '1층 앞 스탠딩', x: 0, z: sightlines.front.viewer.y, y: 0, yaw: 0, pitch: .10 },
-    rearStop('rear', '무대 뒤 중앙', sightlines.rear),
-    rearStop('rear-side', '무대 뒤 측면', sightlines.rearSide),
-    seatStop(rows[0], '2층 앞열', 'seats'),
-    seatStop(rows.at(-1), '2층 뒷열', 'seats-back'),
-    { id: 'lounge', label: '3층 파티 라운지', x: 0, z: lounge.railY(0) + 1.12, y: lounge.level, yaw: 0 },
-    { id: 'stairs', label: '오른쪽 계단 입구', x: 48, z: 35.7, y: 0, yaw: 0 },
+    { id: 'front', label: '1층 앞 스탠딩 (A)', x: 0, z: sightlines.front.viewer.y, y: 0, yaw: 0, pitch: .10 },
+    rearStop('rear', '무대 뒤 중앙 (B)', sightlines.rear),
+    seatStop(rows[0], '2층 앞열 (C)', 'seats'),
+    seatStop(rows.at(-1), '2층 뒷열 (D)', 'seats-back'),
+    { id: 'lounge', label: '3층 파티 라운지 (E)', x: 0, z: lounge.railY(0) + 1.12, y: lounge.level, yaw: 0 },
+    { id: 'market', label: '푸드마켓·바', x: 1.9, z: 44, y: lounge.level, yaw: Math.PI },
   ];
   for (const point of stops) point.y = floorAt(point.x, point.z, point.y) ?? point.y;
   return { floorAt, step, landings, stairs, stops, standing };

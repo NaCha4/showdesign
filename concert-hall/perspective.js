@@ -1,7 +1,7 @@
 function createConcertPerspective(host) {
   const {
     planScale, hall, stage, audience, lounge, colors, footprint, rectangle, stageOutline, stageWalls, standing, rows, audienceGuard,
-    audienceEntry, audienceApron, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens,
+    audienceEntry, audienceApron, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, market, screens,
   } = concertModel;
   const T = ConcertThree;
   const renderer = new T.WebGLRenderer({ antialias: true });
@@ -168,7 +168,10 @@ function createConcertPerspective(host) {
     slab(disk(x, y, diameter / 2), lounge.level + lounge.tableHeight, .1, materials.lounge[0], true);
     slab(disk(x, y, .23), lounge.level + lounge.tableHeight - .1, lounge.tableHeight - .1, materials.lounge[1]);
   }
-  slab(service, lounge.level + 1.1, 1.1, materials.lounge[1], true);
+  for (const shop of market) {
+    slab(shop.outline, lounge.level + 1.10, 1.1, materials.lounge[1], true);
+    slab(shop.queue, lounge.level + .022, .022, viewerLane);
+  }
   for (const x of [-9.2, 9.2]) slab(rectangle(x*planScale - .26, 22.5*planScale, .52, .52), lounge.level - lounge.slab, lounge.level - lounge.slab, structural);
 
   materials.screens[0].emissive.set(colors.screens);

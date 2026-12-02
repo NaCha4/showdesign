@@ -39,7 +39,7 @@ h1 span { color:var(--warm); margin-left:.04em; }
 .destinations header { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding-bottom:.44rem; }
 .destinations h2 { font-size:.9rem; }
 #where { color:var(--muted); font-size:.78rem; }
-.stop-list { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.42rem; min-height:2.8rem; }
+.stop-list { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.42rem; min-height:2.8rem; }
 .stop { padding:.65rem .32rem; border:1px solid var(--edge); border-radius:.46rem; background:#19212bec; font-size:.88rem; font-weight:700; }
 .stop:hover,.stop[aria-current="true"] { color:#ffdfb9; border-color:#e9b681; background:#362b28f2; }
 .side { position:absolute; pointer-events:auto; right:var(--page); top:6.05rem; width:min(16.7rem,calc(100vw - 2 * var(--page))); background:#171e27f5; border:1px solid #eac39259; border-radius:.66rem; padding:.7rem; z-index:3; box-shadow:0 14px 38px #0b101559; }
@@ -60,8 +60,17 @@ dialog::backdrop { background:#080c14ad; }
 dialog h2 { font-size:1.25rem; padding-top:.14rem; }
 dialog h3 { margin-top:.9rem; font-size:.95rem; color:var(--warm); }
 dialog p { color:#e7dace; line-height:1.55; font-size:.9rem; margin-top:.3rem; }
+.lounge-menu { position:absolute; pointer-events:auto; left:var(--page); bottom:7.2rem; background:#302824; border-color:var(--warm); }
+#lounge-orders { width:32rem; overflow:auto; }
+.lounge-shop-list,.lounge-item-list,.lounge-order-actions { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.8rem; }
+.lounge-shop-list .pill[aria-pressed="true"] { border-color:var(--warm); color:#ffe2b8; background:#3d302b; }
+.lounge-ticket:not(:empty) { margin-top:1rem; padding-top:.7rem; border-top:1px solid var(--edge); }
+.lounge-order-actions .primary { color:#211814; }
 .close { float:right; }
-@media (pointer:coarse) { .is-exploring .touch { display:grid; } }
+@media (pointer:coarse) {
+  .is-exploring .touch { display:grid; }
+  .lounge-menu { left:auto; right:var(--page); }
+}
 @media (max-width:660px) {
   .top { min-height:4rem; }
   main { align-items:end; padding-top:32vh; padding-bottom:8.5rem; }
@@ -73,6 +82,7 @@ dialog p { color:#e7dace; line-height:1.55; font-size:.9rem; margin-top:.3rem; }
   .stop-list { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.24rem; }
   .stop { font-size:.71rem; padding:.48rem .16rem; line-height:1.35; }
   .touch { bottom:8rem; }
+  .lounge-menu { bottom:8.4rem; }
 }
 @media (max-width:420px) {
   .top nav { gap:.24rem; }

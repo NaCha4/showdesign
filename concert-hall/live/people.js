@@ -1,7 +1,7 @@
 import * as T from '../../vendor/three/three.module.js';
-import { broadcastLayer } from './venue.js?v=arena-crown';
-import { inside, edgeDistance } from './navigation.js?v=arena-crown';
-import { performanceBpm } from './sound.js?v=arena-crown';
+import { broadcastLayer } from './venue.js?v=arena-lounge';
+import { inside, edgeDistance } from './navigation.js?v=arena-lounge';
+import { performanceBpm } from './sound.js?v=arena-lounge';
 
 const PALETTES = {
   skin: ['#e1ab91', '#b77855', '#965838', '#d39b6e', '#f0c3a2', '#693b2e', '#c78b74'],
@@ -332,6 +332,62 @@ const crowdParts = [
   ['shoe',.108,.063,.042,.070,.055,.129,0],
 ];
 
+const loungeGuestTables = [0, 1, 3, 4, 9, 12];
+
+export function createLoungeGuests(scene, { lounge, market, tables }) {
+  const group = new T.Group();
+  group.name = 'Lounge staff and guests';
+  scene.add(group);
+  const specs = [
+    ...market.map((shop) => ({ x: shop.x + shop.width * .16, z: shop.front + 1.14, yaw: Math.PI, type: 'staff' })),
+    ...market.map((shop) => ({ x: shop.x + shop.width * .26, z: shop.front - .87, yaw: 0, type: 'order' })),
+    ...loungeGuestTables.map((index) => {
+      const table = tables[index];
+      const [x, z] = table.stools[index % 2];
+      return { x, z, yaw: Math.atan2(table.x - x, table.y - z), type: index % 3 ? 'drink' : 'eat', sitting: true };
+    }),
+  ];
+  const paperCup = new T.CylinderGeometry(.059,.044,.15,10);
+  const snack = new T.CylinderGeometry(.068,.063,.078,10);
+  const actors = specs.map(({x,z,yaw,type,sitting}, index) => {
+    const scale = .88 + index % 4 * .047;
+    const artist = createArtist({
+      skin: PALETTES.skin[index % PALETTES.skin.length], hair: PALETTES.hair[(index * 3) % PALETTES.hair.length],
+      clothes: type==='staff' ? '#283c42' : PALETTES.fabric[(index * 5) % PALETTES.fabric.length],
+      bodyScale: scale, sitting,
+    });
+    artist.root.position.set(x,lounge.level + (sitting ? .74 - .60 * scale : 0),z);
+    artist.root.rotation.y = yaw;
+    group.add(artist.root);
+    if(type==='staff') mesh(artist.body,box,mat('#c78f60'),[0,1.096,.095],[.25,.29,.021]);
+    const held = type==='order' ? null : mesh(artist.body,type==='eat' ? snack : paperCup,
+      mat(type==='eat' ? '#cf9957' : ['#d7b590','#838d83','#da9e96'][index%3]),[0,0,0]);
+    batchFixedParts(artist.root,new Set([...artist.limbs, ...(held ? [held] : [])]));
+    return {artist,held,type,yaw,sitting,phase:index*1.58};
+  });
+  let prior = -1;
+  return function animateLounge(time, visible, stationary) {
+    group.visible = visible;
+    if (!visible || time-prior < .055) return;
+    prior = time;
+    for (const {artist,held,type,yaw,sitting,phase} of actors) {
+      const t = stationary ? phase : time + phase;
+      const reach = type==='staff' || type==='order';
+      const gesture = reach ? .5 + .5 * Math.sin(t*1.28) : Math.pow(.5 + .5 * Math.sin(t*.76),8);
+      const height = sitting ? .25 : 0;
+      const hand = [.19 - .12*gesture, 1.04 - height + (reach ? .13 : .42)*gesture, .24 + (reach ? .25 : -.08)*gesture];
+      artist.pose(0,[-.23,1.08-height,.14],[-.15,1.03-height+.06*Math.sin(t),.27]);
+      artist.pose(1,[.24,1.14-height,.12],hand);
+      artist.head.rotation.y = Math.sin(t*.74)*.19;
+      artist.root.rotation.y = yaw + Math.sin(t*.41)*.10;
+      if (held) {
+        held.position.set(hand[0],hand[1]+.08,hand[2]+.026);
+        held.rotation.x = reach ? .32*gesture : -.45*gesture;
+      }
+    }
+  };
+}
+
 export function createCrowd(scene, model) {
   const random = rng(8308);
   const pick = (list) => new T.Color(list[Math.floor(random()*list.length)]);
@@ -354,16 +410,17 @@ export function createCrowd(scene, model) {
     person(seat.x,seat.height,seat.y,seat.angle+Math.PI,true);
   }
   for(const [i,table] of model.tables.entries()){
+    if (loungeGuestTables.includes(i)) continue;
     const {x,y:z,diameter} = table;
     const offset=diameter/2+.31;
     for(let place=0;place<3;place++){
-      const angle=place*Math.PI*2/3+i*.39;
-      const px=x+Math.sin(angle)*offset, pz=z+Math.cos(angle)*offset;
+      const sitting = place < table.stools.length;
+      const [px, pz] = sitting ? table.stools[place] : [x,z+offset];
       const {lounge,loungeOutline,partyRoute,partyCrossRoute}=model;
       if(!inside(px,pz,loungeOutline) ||
         edgeDistance(px,pz,partyRoute)<lounge.partyAisle/2+.24 ||
         edgeDistance(px,pz,partyCrossRoute,false)<lounge.crossAisle/2+.24) continue;
-      person(px,lounge.level,pz,Math.atan2(x-px,z-pz),false);
+      person(px,lounge.level+(sitting?.12:0),pz,Math.atan2(x-px,z-pz),sitting);
     }
   }
   const group = new T.Group();

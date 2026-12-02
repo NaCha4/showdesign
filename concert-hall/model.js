@@ -239,9 +239,30 @@ const concertModel = (() => {
   const tables = [
     { x: 0, y: 38.2, diameter: 2.2 }, { x: 0, y: 49.6, diameter: 2.2 },
     ...sideTables, ...sideTables.map((table) => ({ ...table, x: -table.x })),
-  ];
-  const service = enlarge(rectangle(-3.15, 24.4, 6.3, 1.05));
-  const rearQueue = enlarge(rectangle(-3.3, 23.66, 6.6, .74));
+  ].map((table) => ({ ...table,
+    stools: [-1, 1].map((side) => [table.x + side * (table.diameter / 2 + .39), table.y + .17]),
+  }));
+  const market = [
+    { id: 'pizza', name: '화덕 피자', sign: 'FORNO', x: -17.9, y: 59.15, width: 7.2, depth: 2.35, color: '#e39158',
+      menu: ['마르게리타', '페퍼로니', '버섯 트러플'] },
+    { id: 'bar', name: '칵테일 바', sign: 'CURVE BAR', x: -3, y: 61.35, width: 13.6, depth: 2.7, color: '#eec686',
+      menu: ['하이볼', '생맥주', '유자 진토닉', '무알코올 자몽 피즈'] },
+    { id: 'dessert', name: '디저트·커피', sign: 'AFTERGLOW', x: 8.25, y: 61, width: 6.2, depth: 2.4, color: '#dca0aa',
+      menu: ['솔티드 캐러멜 젤라토', '베리 타르트', '콜드브루'] },
+    { id: 'grill', name: '그릴·스낵', sign: 'CHAR & BUN', x: 17.9, y: 59.15, width: 7.2, depth: 2.35, color: '#8ac7b4',
+      menu: ['스매시 버거', '간장 치킨', '감자튀김'] },
+  ].map((shop) => {
+    const front = shop.y - shop.depth / 2;
+    const [left, right] = [shop.x - shop.width * .46, shop.x + shop.width * .46];
+    // The side counters flare their queue toward the wall, clear of the curved aisle.
+    const queueDepth = (x) => Math.abs(shop.x) < 15 ? 1.85
+      : .64 + 1.13 * (Math.abs(x) - Math.min(Math.abs(left), Math.abs(right))) / (right - left);
+    return { ...shop, front,
+      outline: rectangle(shop.x - shop.width / 2, front, shop.width, shop.depth),
+      queue: [[left, front - queueDepth(left)], [right, front - queueDepth(right)], [right, front - .09], [left, front - .09]],
+      pickup: { x: shop.x - shop.width * .25, z: front - .72 },
+    };
+  });
 
   const dome = {
     baseY: -21.05 * planScale, seamY: -11.55 * planScale, bottom: .3,
@@ -346,7 +367,7 @@ const concertModel = (() => {
   return {
     planScale, hall, crown, stage, focus, audience, lounge, colors, footprint, widthAt, rectangle, stageOutline, stageEdges, stageWalls,
     standing, standingSlots, standingSection, rows, audienceFront, audienceGuard, audienceEntry, audienceApron, audienceAisles, loungeOutline,
-    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, service, rearQueue, screens,
+    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, market, screens,
     sightlines, coverage, rearViewAt, clearance, seatCount, capacity, maxAisleRise,
   };
 })();

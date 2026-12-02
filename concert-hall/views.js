@@ -2,7 +2,7 @@ const concertViews = (() => {
   const {
     planScale, hall, stage, focus, audience, lounge, colors, footprint, rectangle, stageOutline, stageEdges, standing,
     standingSection, rows, audienceFront, audienceGuard, audienceEntry, audienceApron, audienceAisles, loungeOutline,
-    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, service, rearQueue, screens, sightlines,
+    railPoints, viewingStrip, viewingEdge, partyRoute, partyCrossRoute, tables, market, screens, sightlines,
   } = concertModel;
   const paper = '#071727';
   const outline = '#7098b9';
@@ -183,16 +183,19 @@ const concertViews = (() => {
     polygon(partyRoute, { color: '#ffe0afbc', weight: 1.15, dash: [4, 4] });
     polygon(partyCrossRoute, { color: '#c2976780', weight: lounge.crossAisle * scale, close: false });
     polygon(partyCrossRoute, { color: '#ffe0afbc', weight: 1.15, dash: [4, 4], close: false });
-    polygon(rearQueue, { fill: '#122437', color: '#e8bc8288', dash: [3, 3] });
-    polygon(service, { fill: '#714d37', color: colors.lounge });
+    for (const shop of market) {
+      polygon(shop.queue, { fill: '#122437', color: '#e8bc8288', dash: [3, 3] });
+      polygon(shop.outline, { fill: shop.color + '50', color: shop.color });
+      textAt(shop.name, [shop.x, shop.y], { color: '#ffe2aa', size: 9 });
+    }
     for (const table of tables) {
       circle([table.x, table.y], table.diameter / 2 + lounge.tableClearance, { color: '#f4c98e72', dash: [2, 3] });
       circle([table.x, table.y], table.diameter / 2, { fill: '#bd8150', color: '#ffe4bc', weight: 1.35 });
       circle([table.x, table.y], .09, { fill: '#ffe4bc' });
+      for (const stool of table.stools) circle(stool, .24, { fill: '#ab6571' });
     }
     textAt('난간 관람 띠', [0, lounge.railY(0) + .85], { color: colors.lounge, size: 11 });
     textAt('1층으로 열린 공간', [0, lounge.railY(0) - 1.28], { color: '#b6d3e9', size: 12 });
-    textAt('음식 · 음료', [0, (service[0][1]+service[2][1])/2], { color: '#ffe2aa', size: 11 });
   }
 
   function renderPlan(canvas, camera, floor, selected) {

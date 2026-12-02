@@ -1,5 +1,5 @@
 (() => {
-  const { hall, stage, audience, lounge, rows, tables, capacity, seatCount, maxAisleRise, clearance, sightlines, coverage, screens } = concertModel;
+  const { hall, stage, audience, lounge, rows, tables, market, capacity, seatCount, maxAisleRise, clearance, sightlines, coverage, screens } = concertModel;
   const canvas = document.querySelector('#blueprint');
   const plot = document.querySelector('#plot');
   const modelHost = document.querySelector('#perspective');
@@ -42,14 +42,14 @@
     lounge: {
       title: '3층 평면도 · 파티 라운지', metric: '라운지 동선 검토',
       values: [
-        ['원형 테이블', `${tables.length}개`], ['가상 테이블 관객', `${capacity.lounge}명`],
+        ['원형 테이블', `${tables.length}개`], ['가상 테이블 관객', `${capacity.lounge}명`], ['음식 매대·바', `${market.length}곳`],
         ['테이블 지름', `${Math.min(...widths).toFixed(1)}–${Math.max(...widths).toFixed(1)} m`],
         ['난간 관람 띠', meters(lounge.viewingDepth)], ['순환 통로 폭', meters(lounge.partyAisle)],
         ['테이블 사이 가로 통로', meters(lounge.crossAisle)],
         ['테이블 가장자리 여유', meters(lounge.tableClearance)],
         ['라운지 바닥', level(lounge.level)], ['난간에서 상부 화면각', horizontal('lounge')],
       ],
-      note: '테이블을 두 줄로 나누고, 가운데 가로 통로를 양끝에서 순환 통로와 연결했습니다.',
+      note: '뒤편에 화덕 피자, 칵테일 바, 디저트·커피, 그릴·스낵 매대를 배치했습니다. 각 매대 앞에 주문과 픽업 공간을 두었습니다.',
     },
     ground: {
       title: '1층 평면도 · 스탠딩', metric: '스탠딩 검토',

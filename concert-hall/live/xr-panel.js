@@ -15,13 +15,16 @@ export function createXRPanel(scene, destinations, action) {
   const node = new T.Group();
   node.name = 'In-world concert menu';
   const hits = [];
-  const [w, h] = [1.54, 1.45];
-  const title = graphic(864, 816, (ctx) => {
+  const w = 1.54;
+  const rows = Math.ceil((destinations.length + 5) / 2);
+  const h = Math.max(1.45, .45 + rows * .177);
+  const title = graphic(864, Math.ceil(864 * h / w), (ctx) => {
+    const height = ctx.canvas.height;
     ctx.fillStyle = '#152029';
-    ctx.fillRect(0,0,864,816);
+    ctx.fillRect(0,0,864,height);
     ctx.strokeStyle = '#aa865f';
     ctx.lineWidth = 4;
-    ctx.strokeRect(5,5,854,806);
+    ctx.strokeRect(5,5,854,height-10);
     ctx.fillStyle = '#edbf8b';
     ctx.font = '700 24px monospace';
     ctx.fillText('CURVE  /  CONCERT HALL',47,58);
@@ -45,7 +48,7 @@ export function createXRPanel(scene, destinations, action) {
     const printed=graphic(344,91,()=>{});
     const material=new T.MeshBasicMaterial({map:printed.texture,toneMapped:false});
     const key=new T.Mesh(new T.PlaneGeometry(.654,.168),material);
-    key.position.set(index%2===0?-.349:.349,.31-Math.floor(index/2)*.177,.012);
+    key.position.set(index%2===0?-.349:.349,h/2-.415-Math.floor(index/2)*.177,.012);
     key.userData.action=item.id;
     node.add(key);
     hits.push(key);

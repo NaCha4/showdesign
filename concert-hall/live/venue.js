@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three/three.module.js';
-import { speakerLayout } from './sound.js?v=arena-crown';
+import { speakerLayout } from './sound.js?v=arena-lounge';
+import { createMarket } from './market.js?v=arena-lounge';
 
 export const broadcastLayer = 3;
 
@@ -261,7 +262,7 @@ function performanceDisplay(idle, { width, height, rear = false, paletteShift = 
 
 export function createVenue(scene, model, navigation) {
   const { planScale, hall, stage, stageEdges, stageWalls, stageOutline, standing, footprint, audience, audienceGuard,
-    audienceEntry, audienceApron, rows, lounge, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, service, screens } = model;
+    audienceEntry, audienceApron, rows, lounge, loungeOutline, railPoints, viewingStrip, partyRoute, partyCrossRoute, tables, screens } = model;
   scene.background = new T.Color('#0c1725');
   scene.fog = new T.FogExp2('#111e32', .0105 / planScale);
   const space = new T.Group();
@@ -491,39 +492,24 @@ export function createVenue(scene, model, navigation) {
   boxBatch(space, armrests.concat(seatStems), black);
 
   const round = new T.CylinderGeometry(.5, .5, 1, 42);
-  const stem = [], tops = [], goldRims = [], glasses = [], drinks = [];
+  const stem = [], tops = [], goldRims = [];
   for (const table of tables) {
     const { x, y: z, diameter } = table;
     const y = lounge.level + lounge.tableHeight;
     stem.push({ x, y: y - .55, z, w: .18, h: 1.0, d: .18 }, { x, y: lounge.level + .03, z, w: .65, h: .06, d: .65 });
     tops.push({ x, y, z, w: diameter, h: .093, d: diameter });
     goldRims.push({ x, y: y - .041, z, w: diameter + .014, h: .018, d: diameter + .014 });
-    for (let i = 0; i < 3; i++) {
-      const angle = i * Math.PI * 2 / 3 + x;
-      const gx = x + Math.sin(angle) * diameter * .29, gz = z + Math.cos(angle) * diameter * .29;
-      glasses.push({x:gx,y:y+.137,z:gz,w:.098,h:.18,d:.098});
-      drinks.push({x:gx,y:y+.108,z:gz,w:.075,h:.105,d:.075});
-    }
     goldRims.push({ x, y: y + .072, z, w: .22, h: .053, d: .22 });
-    drinks.push({ x, y: y + .13, z, w: .10, h: .14, d: .10 });
+    goldRims.push({ x, y: y + .13, z, w: .10, h: .11, d: .10 });
   }
   boxBatch(space, stem, steel, round);
   boxBatch(space, tops, matte('#7a4a35', .56), round);
   boxBatch(space, goldRims, copper, round);
-  boxBatch(space, glasses, glass, round);
-  boxBatch(space, drinks, new T.MeshStandardMaterial({ color: '#e2a160', emissive: '#2b1810', roughness: .37 }), round);
-  mergePlates(space, [{ poly: service, y: lounge.level + 1.08, depth: 1.08 }], oak);
-  const barDepth = (service[0][1]+service[2][1])/2;
-  add({ x: 0, y: lounge.level + 1.12, z: barDepth, w: 6.4*planScale, h: .08, d: 1.12*planScale }, copper);
-  for (let i = 0; i < 19; i++) {
-    const x = (i - 9) * .39;
-    add({x,y:lounge.level+1.28,z:barDepth+.23,w:.11,h:.28,d:.11}, i % 2 ? brass : steel);
-  }
+  const market = createMarket(space, model, {boxBatch, sign, paintedTexture});
   for (const signSide of [-1, 1]) {
     sign(space, '층간 계단', signSide * 48, 2.43, 34.7, 2.6, 0, 'STAIRS  1F · 2F · 3F');
     sign(space, '파티 라운지', signSide * 45.1, lounge.level + 2.04, 17, 2.6, Math.PI, '3F    LOUNGE');
   }
-  sign(space, '라운지 바', 0, lounge.level + 2.5, barDepth+.24, 3.8, Math.PI, 'FOOD  ·  DRINKS');
   sign(space, '뒤 스탠딩', -13*planScale, 2.85, -13*planScale, 2.25, -.44, '1F    REAR STANDING');
 
   // Flown PA, deck monitors and a lit truss frame keep the center stage clear.
@@ -666,6 +652,7 @@ export function createVenue(scene, model, navigation) {
     beams.push({ mount, beamMaterial });
   }
   return {
+    showMarket(visible) { market.visible = visible; },
     setFeed(active, mainFeed) {
       for (const display of displays) {
         display.uniforms.feed.value = active ? mainFeed : idle;
