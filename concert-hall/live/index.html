@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#10151c">
     <meta name="description" content="무대 뒤 97m 곡면 중계, 돔 스크린, 3층 라운지를 갖춘 4,300명 규모의 가상 공연장. Meta Quest WebXR 지원.">
     <title>CURVE · 콘서트홀</title>
-    <link rel="stylesheet" href="./styles.css?v=arena-lounge">
-    <script src="../model.js?v=arena-lounge" defer></script>
-    <script type="module" src="./main.js?v=arena-lounge"></script>
+    <link rel="stylesheet" href="./styles.css?v=concert-show">
+    <script src="../model.js?v=concert-show" defer></script>
+    <script type="module" src="./main.js?v=concert-audio"></script>
   </head>
   <body>
     <canvas id="world" aria-label="CURVE 콘서트홀 실시간 3D"></canvas>
@@ -16,7 +16,7 @@
     <header class="top">
       <button type="button" id="home" class="mark" aria-label="CURVE 처음 화면"><span class="logo" aria-hidden="true"></span><span>CURVE<small>CONCERT HALL</small></span></button>
       <nav aria-label="사이트 메뉴">
-        <a class="pill" href="../?v=arena-lounge">설계도</a>
+        <a class="pill" href="../?v=concert-show">설계도</a>
         <button type="button" class="pill" id="toggle-controls" aria-controls="show-panel" aria-expanded="false" hidden>공연 메뉴</button>
         <button type="button" class="pill" id="open-guide">조작 안내</button>
       </nav>
@@ -38,7 +38,12 @@
       <div class="side" id="show-panel" hidden>
         <div class="side-title"><h2>공연 컨트롤</h2><span id="show-status">대기 중</span></div>
         <button class="show-start" id="show-toggle" type="button">공연 시작</button>
+        <div class="show-sequence" id="show-sequence" hidden>
+          <span>LIVE</span><span id="show-section" aria-live="polite">오프닝</span>
+          <div class="cue-track" aria-hidden="true"><i id="cue-progress"></i></div>
+        </div>
         <button class="side-control" id="crowd-toggle" type="button" aria-pressed="false">관객 추가</button>
+        <button class="side-control" id="effects-toggle" type="button" aria-pressed="false">차분한 효과</button>
         <button class="side-control" id="audio-toggle" type="button" aria-pressed="false">입체음향 음소거</button>
         <button class="side-control" id="resume-audio" type="button" hidden>소리 켜기</button>
         <p id="audio-status" class="audio-status" aria-live="polite" hidden></p>
@@ -67,7 +72,9 @@
       <h3>일반 브라우저</h3>
       <p>드래그로 둘러보고 WASD나 방향키로 걸으세요. 터치 화면에서는 방향 버튼을 사용합니다. M 키로 공연 메뉴를 열거나 닫을 수 있습니다.</p>
       <h3>공연 음원</h3>
-      <p>공연을 시작하면 무대 카메라가 풀샷과 연주자 클로즈업을 번갈아 보여줍니다. 무대 뒤 중앙과 양옆에서 같은 중계를 볼 수 있고, 소리는 구역별 스피커에서 재생됩니다.</p>
+      <p>공연을 시작하면 Mrs. GREEN APPLE의 「ア・プリオリ」 음원과 함께 관객이 입장합니다. 곡은 반복 재생되며 공연 종료를 누르면 멈춥니다. 관객과 조명은 재생 시간에 따라 연출됩니다.</p>
+      <p>스피커에 가까워지면 소리가 커지고 멀어지면 작아집니다. 고개를 돌리면 소리가 들려오는 방향도 바뀝니다. 헤드폰을 사용하면 입체음향과 공연장 잔향을 더 잘 느낄 수 있습니다.</p>
+      <p>차분한 효과를 켜면 관객 움직임과 조명 이동·맥박 효과를 줄입니다. 기기의 움직임 줄이기 설정도 반영합니다.</p>
     </dialog>
     <dialog id="lounge-orders" aria-labelledby="lounge-title">
       <form method="dialog"><button class="close" aria-label="먹거리 메뉴 닫기">×</button></form>

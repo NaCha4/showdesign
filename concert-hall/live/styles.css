@@ -49,6 +49,11 @@ h1 span { color:var(--warm); margin-left:.04em; }
 .side button { border-radius:.36rem; width:100%; min-height:2.26rem; margin-top:.24rem; font-size:.85rem; font-weight:690; }
 .side-control { background:#232c37; border:1px solid #56617285; }
 .side-control:hover,.side-control[aria-pressed="true"] { border-color:var(--warm); }
+.show-sequence { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.45rem; padding:.65rem .15rem .45rem; font-size:.78rem; }
+.show-sequence > span:first-child { font-size:.62rem; letter-spacing:.16em; color:#87e1da; }
+#show-section { color:#f5d0a1; }
+.cue-track { flex-basis:100%; height:3px; background:#ffffff18; overflow:hidden; border-radius:2px; }
+.cue-track i { display:block; height:100%; width:0; background:linear-gradient(90deg,#82d6df,#edb783); }
 .audio-status { margin-top:.5rem; overflow-wrap:anywhere; font-size:.75rem; color:var(--muted); }
 .close { padding:0; width:2rem; aspect-ratio:1; background:#262f3a; border:1px solid var(--edge); border-radius:.3rem; font-size:1.15rem; }
 .touch { position:absolute; pointer-events:auto; display:none; left:var(--page); bottom:7rem; grid-template-columns:repeat(3,2.45rem); gap:.25rem; }

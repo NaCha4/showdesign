@@ -1,11 +1,13 @@
 import * as T from '../../vendor/three/three.module.js';
-import { createNavigation } from './navigation.js?v=arena-lounge';
-import { broadcastLayer, createVenue } from './venue.js?v=arena-lounge';
-import { createBand, createCrowd, createLoungeGuests } from './people.js?v=arena-lounge';
-import { createSound, performanceBpm } from './sound.js?v=arena-lounge';
-import { createXRPanel } from './xr-panel.js?v=arena-lounge';
-import { createLoungeOrders } from './lounge-orders.js?v=arena-lounge';
-import { createLoungeServing } from './market.js?v=arena-lounge';
+import { createNavigation } from './navigation.js?v=concert-show';
+import { broadcastLayer, createVenue } from './venue.js?v=concert-show';
+import { createBand, createLoungeGuests } from './people.js?v=concert-show';
+import { createCrowd } from './crowd.js?v=concert-show';
+import { performanceAt } from './performance.js?v=concert-show';
+import { createSound, performanceBpm } from './sound.js?v=concert-audio';
+import { createXRPanel } from './xr-panel.js?v=concert-show';
+import { createLoungeOrders } from './lounge-orders.js?v=concert-show';
+import { createLoungeServing } from './market.js?v=concert-show';
 
 const $ = (id) => document.getElementById(id);
 const canvas=$('world');
@@ -54,12 +56,14 @@ function setup(){
   const ray=new T.Raycaster();
   const controllerRays=[];
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let calmEffects=reducedMotion.matches;
+  const score=performanceAt(0,false,calmEffects);
+  let displayedSection=-1, previousProgress=-1;
   const mainFeed=new T.WebGLRenderTarget(1024,576,{depthBuffer:true});
   const film=new T.PerspectiveCamera(39,1024/576,.1,100);
   film.layers.set(broadcastLayer);
   let previousFeed=-1;
   let lastFrame=0;
-  let showStart=0;
   let exploring=false;
   let playing=false;
   let audienceOn=false;
@@ -113,7 +117,9 @@ function setup(){
     $('crowd-toggle').setAttribute('aria-pressed',String(audienceOn));
     $('audio-toggle').textContent=muted?'입체음향 음소거 해제':'입체음향 음소거';
     $('audio-toggle').setAttribute('aria-pressed',String(muted));
-    panel.update({playing,crowd:audienceOn,muted,audioBlocked,where:selectedStop.id});
+    $('effects-toggle').setAttribute('aria-pressed',String(calmEffects));
+    $('show-sequence').hidden=!playing;
+    panel.update({playing,crowd:audienceOn,muted,audioBlocked,calm:calmEffects,where:selectedStop.id});
   }
   function audioStatus(text, state){
     $('audio-status').textContent=text;
@@ -155,8 +161,10 @@ function setup(){
 
   function setShow(value){
     playing=value;
-    showStart=performance.now()/1000;
     previousFeed=-1;
+    displayedSection=-1;
+    performanceAt(0,playing,calmEffects,score);
+    if(playing) { audienceOn=true; crowd.group.visible=true; }
     if(!playing) band.animate(0);
     if(playing) capture(0);
     venue.setFeed(playing,mainFeed.texture);
@@ -179,6 +187,7 @@ function setup(){
       sound.mute(muted);
       activeUi();
     }
+    if(id==='effects') { calmEffects=!calmEffects; activeUi(); }
     if(id==='close') panel.close();
     if(id==='exit') void xrSession?.end();
   }
@@ -203,6 +212,8 @@ function setup(){
   $('show-toggle').addEventListener('click',()=>action('show'));
   $('crowd-toggle').addEventListener('click',()=>action('crowd'));
   $('audio-toggle').addEventListener('click',()=>action('mute'));
+  $('effects-toggle').addEventListener('click',()=>action('effects'));
+  reducedMotion.addEventListener('change',()=>{ calmEffects=reducedMotion.matches; activeUi(); });
   $('resume-audio').addEventListener('click',()=>sound.retry());
   function canWalk(){ return exploring&&!guide.open&&!loungeOrders.dialog.open&&!xrSession; }
   window.addEventListener('keydown',(event)=>{
@@ -361,14 +372,14 @@ function setup(){
     const phrase = 8 * 60 / performanceBpm;
     const shot=Math.floor(time/phrase)%4;
     const t=(time%phrase)/phrase;
-    const move=reducedMotion.matches ? .5 : t;
+    const move=calmEffects ? .5 : t;
     const shots=[
       {pos:[-1.6+move*3.0,4.35,1.5-move*.65],at:[.1,2.91,-8.11],fov:38},
       {pos:[-3.7+move*1.05,3.26,-4.87-move*.58],at:[-1.7,2.91,-7.78],fov:21},
       {pos:[5.3-move*1.05,3.36,-4.56-move*.68],at:[3.65,2.84,-7.9],fov:22},
       {pos:[.1-move*.64,4.19,-5.7-move*.64],at:[-.45,2.93,-9.16],fov:21},
     ];
-    const view=shots[shot];
+    const view=shots[score.section.mode==='intro'||score.section.mode==='finale'?0:shot];
     film.position.set(view.pos[0]*model.planScale,view.pos[1],view.pos[2]*model.planScale);
     film.fov=view.fov;
     film.updateProjectionMatrix();
@@ -434,16 +445,25 @@ function setup(){
         eyes(false);
       }
     }
-    if(audienceOn) crowd.animate(now,head,reducedMotion.matches);
+    const elapsed=playing?sound.elapsed():0;
+    performanceAt(elapsed,playing,calmEffects,score,sound.analysis());
+    if(audienceOn) crowd.animate(now,head,score);
     const onLounge = rig.position.y > model.lounge.level - 1;
     venue.showMarket(onLounge);
-    animateLounge(now,onLounge,reducedMotion.matches);
-    serving.update(now,onLounge&&exploring&&!xrSession,reducedMotion.matches);
+    animateLounge(now,onLounge,calmEffects);
+    serving.update(now,onLounge&&exploring&&!xrSession,calmEffects);
     loungeOrders.update(rig.position,exploring,!!xrSession);
-    const elapsed=Math.max(0,now-showStart);
-    venue.animate(reducedMotion.matches?0:elapsed,playing);
+    venue.animate(score);
+    if(playing && displayedSection!==score.index) {
+      displayedSection=score.index;
+      $('show-section').textContent=score.section.name;
+    }
+    if(playing && now-previousProgress>.16) {
+      previousProgress=now;
+      $('cue-progress').style.width=`${(score.progress*100).toFixed(1)}%`;
+    }
     if(playing){
-      band.animate(elapsed);
+      band.animate(calmEffects?0:elapsed);
       const every=xrSession?1/18:1/25;
       if(now-previousFeed>every){
         previousFeed=now;

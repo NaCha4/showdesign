@@ -16,7 +16,7 @@ export function createXRPanel(scene, destinations, action) {
   node.name = 'In-world concert menu';
   const hits = [];
   const w = 1.54;
-  const rows = Math.ceil((destinations.length + 5) / 2);
+  const rows = Math.ceil((destinations.length + 6) / 2);
   const h = Math.max(1.45, .45 + rows * .177);
   const title = graphic(864, Math.ceil(864 * h / w), (ctx) => {
     const height = ctx.canvas.height;
@@ -41,6 +41,7 @@ export function createXRPanel(scene, destinations, action) {
     {id:'show',label:'공연 시작',primary:true},
     {id:'crowd',label:'관객 추가'},
     {id:'mute',label:'음소거'},
+    {id:'effects',label:'차분한 효과'},
     {id:'close',label:'메뉴 닫기'},
     {id:'exit',label:'VR 나가기'},
   ];
@@ -73,7 +74,8 @@ export function createXRPanel(scene, destinations, action) {
       ctx.textAlign='center';
       ctx.textBaseline='middle';
       const label = id==='show'&&state.playing?'공연 종료':id==='crowd'&&state.crowd?'관객 제거':
-        id==='mute'&&state.audioBlocked?'소리 켜기':id==='mute'&&state.muted?'음소거 해제':item.label;
+        id==='mute'&&state.audioBlocked?'소리 켜기':id==='mute'&&state.muted?'음소거 해제':
+        id==='effects'&&state.calm?'역동적인 효과':item.label;
       ctx.fillText(label,172,46,304);
       item.texture.needsUpdate=true;
     }

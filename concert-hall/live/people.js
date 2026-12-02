@@ -1,7 +1,6 @@
 import * as T from '../../vendor/three/three.module.js';
-import { broadcastLayer } from './venue.js?v=arena-lounge';
-import { inside, edgeDistance } from './navigation.js?v=arena-lounge';
-import { performanceBpm } from './sound.js?v=arena-lounge';
+import { broadcastLayer } from './venue.js?v=concert-show';
+import { performanceBpm } from './sound.js?v=concert-show';
 
 const PALETTES = {
   skin: ['#e1ab91', '#b77855', '#965838', '#d39b6e', '#f0c3a2', '#693b2e', '#c78b74'],
@@ -312,26 +311,6 @@ export function createBand(scene, { stage, planScale }) {
   };
 }
 
-const crowdParts = [
-  ['cloth',0,1.145,0,.177,.25,.109,0],
-  ['cloth',0,1.296,-.01,.218,.109,.115,0],
-  ['pants',0,.905,-.005,.169,.114,.103,0],
-  ['skin',0,1.408,.002,.057,.082,.053,0],
-  ['skin',0,1.555,.017,.097,.131,.087,0],
-  ['hair',0,1.625,-.014,.103,.085,.096,0],
-  ['skin',0,1.546,.098,.019,.023,.025,0],
-  ['skin',-.091,1.558,.014,.022,.036,.021,0],
-  ['skin',.091,1.558,.014,.022,.036,.021,0],
-  ['cloth',-.215,1.158,.012,.072,.159,.067,-.19],
-  ['cloth',.215,1.158,.012,.072,.159,.067,.19],
-  ['skin',-.239,.965,.047,.046,.131,.048,-.18],
-  ['skin',.239,.965,.047,.046,.131,.048,.18],
-  ['pants',-.097,.51,-.008,.085,.415,.083,-.027],
-  ['pants',.097,.51,-.008,.085,.415,.083,.027],
-  ['shoe',-.108,.063,.042,.070,.055,.129,0],
-  ['shoe',.108,.063,.042,.070,.055,.129,0],
-];
-
 const loungeGuestTables = [0, 1, 3, 4, 9, 12];
 
 export function createLoungeGuests(scene, { lounge, market, tables }) {
@@ -386,105 +365,4 @@ export function createLoungeGuests(scene, { lounge, market, tables }) {
       }
     }
   };
-}
-
-export function createCrowd(scene, model) {
-  const random = rng(8308);
-  const pick = (list) => new T.Color(list[Math.floor(random()*list.length)]);
-  const people = [];
-  function person(x,y,z,rotation,seated) {
-    people.push({x,y,z,rotation,seated,scale:.88+random()*.22,width:.88+random()*.26,phase:random()*Math.PI*2,
-      cloth:pick(PALETTES.fabric),pants:pick(PALETTES.pants),hair:pick(PALETTES.hair),skin:pick(PALETTES.skin),shoe:new T.Color('#231f26')});
-  }
-  for(const [name, slots] of Object.entries(model.standingSlots)){
-    for(const [x,z] of slots){
-      if(random()>.68) continue;
-      const px=x+(random()-.5)*.44, pz=z+(random()-.5)*.44;
-      const target=name==='rear'?model.rearViewAt(px,pz).target:{ x:0, y:model.stage.front };
-      const face=Math.atan2(target.x-px,target.y-pz);
-      person(px,0,pz,face+(random()-.5)*.26,false);
-    }
-  }
-  for(const row of model.rows) for(const seat of row.seats) {
-    if(random()>.72) continue;
-    person(seat.x,seat.height,seat.y,seat.angle+Math.PI,true);
-  }
-  for(const [i,table] of model.tables.entries()){
-    if (loungeGuestTables.includes(i)) continue;
-    const {x,y:z,diameter} = table;
-    const offset=diameter/2+.31;
-    for(let place=0;place<3;place++){
-      const sitting = place < table.stools.length;
-      const [px, pz] = sitting ? table.stools[place] : [x,z+offset];
-      const {lounge,loungeOutline,partyRoute,partyCrossRoute}=model;
-      if(!inside(px,pz,loungeOutline) ||
-        edgeDistance(px,pz,partyRoute)<lounge.partyAisle/2+.24 ||
-        edgeDistance(px,pz,partyCrossRoute,false)<lounge.crossAisle/2+.24) continue;
-      person(px,lounge.level+(sitting?.12:0),pz,Math.atan2(x-px,z-pz),sitting);
-    }
-  }
-  const group = new T.Group();
-  group.name = 'Audience';
-  scene.add(group);
-  const material = new T.MeshStandardMaterial({ color:'#ffffff', roughness:.83 });
-  function population(parts, form){
-    const instances = parts.map(()=>{
-      const shape=new T.InstancedMesh(form,material,people.length);
-      shape.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      shape.instanceColor=new T.InstancedBufferAttribute(new Float32Array(people.length*3),3).setUsage(T.DynamicDrawUsage);
-      // The world-space instances span all occupied levels.
-      shape.frustumCulled=false;
-      group.add(shape);
-      return shape;
-    });
-    return {parts,instances,count:0};
-  }
-  const detailed=population(crowdParts.map((_,i)=>i),new T.SphereGeometry(1,16,12));
-  const distant=population([0,2,4,5,13,14],new T.SphereGeometry(1,6,4));
-  const transform = new T.Object3D();
-  const rootRotation = new T.Quaternion();
-  const up = new T.Vector3(0,1,0);
-  let previous = -1;
-  function animate(now, eye, stationary=false){
-    if(now-previous<.082&&now>=previous) return;
-    previous=now;
-    const time=stationary?0:now;
-    detailed.count=distant.count=0;
-    for(const person of people){
-      const {scale,width,phase,seated}=person;
-      const lodRadius=person.detail?15.5:13.5;
-      person.detail=!!eye && (eye.x-person.x)**2+(eye.y-person.y-1.2)**2+(eye.z-person.z)**2<lodRadius**2;
-      const bucket=person.detail?detailed:distant;
-      const i=bucket.count++;
-      rootRotation.setFromAxisAngle(up,person.rotation+Math.sin(time*1.5+phase)*.05);
-      for(const [slot,part] of bucket.parts.entries()){
-        const [palette,x,y,z,w,h,d,lean]=crowdParts[part];
-        let height=y, depth=z, stretch=h;
-        if(seated){
-          height-=y>.9?.38:y*.29;
-          depth+=part>=13&&part<=14?.142:part>=15?.265:0;
-          if(part>=13&&part<=14)stretch*=.64;
-        }
-        transform.position.set(x*scale*width+(y>.85?Math.sin(time*1.52+phase)*.028:0),height*scale,depth*scale);
-        transform.position.applyQuaternion(rootRotation);
-        transform.position.x+=person.x;
-        transform.position.y+=person.y;
-        transform.position.z+=person.z;
-        transform.rotation.set(part>=13&&part<=14&&seated?-.23:0,0,lean);
-        transform.quaternion.premultiply(rootRotation);
-        transform.scale.set(w*scale*width,stretch*scale,d*scale);
-        transform.updateMatrix();
-        bucket.instances[slot].setMatrixAt(i,transform.matrix);
-        bucket.instances[slot].setColorAt(i,person[palette]);
-      }
-    }
-    for (const bucket of [detailed,distant]) for(const object of bucket.instances){
-      object.count=bucket.count;
-      object.instanceMatrix.needsUpdate=true;
-      object.instanceColor.needsUpdate=true;
-    }
-  }
-  animate(0);
-  group.visible=false;
-  return {group, animate, total:people.length};
 }
